@@ -12,6 +12,9 @@ cache:
     - node_modules/
 
 before_script:
+  - export DEBIAN_FRONTEND=noninteractive
+  - export TZ=Europe/London
+  - ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
   - apt-get update && apt-get install -y openjdk-11-jdk wget unzip curl git python3 build-essential
   - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
   - npm ci
