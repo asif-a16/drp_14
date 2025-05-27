@@ -1,18 +1,44 @@
-image: node:18
+image: ubuntu:20.04
 
 stages:
   - build
+
+variables:
+  ANDROID_SDK_ROOT: "/sdk"
+  TURTLE_VERSION: "0.22.2"
 
 cache:
   paths:
     - node_modules/
 
 before_script:
+  - apt-get update && apt-get install -y openjdk-11-jdk wget unzip curl git python3 build-essential
+  - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
   - npm ci
-  - npm install -g eas-cli
-  - eas whoami
+  - npm install -g turtle-cli@$TURTLE_VERSION expo-cli
+  # Install Android SDK
+  - mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
+  - cd $ANDROID_SDK_ROOT/cmdline-tools
+  - curl -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip
+  - unzip tools.zip -d latest
+  - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses
+  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.0"
+  # Back to app root
+  - cd $CI_PROJECT_DIR
 
-build_preview:
+build_apk:
   stage: build
   script:
-    - eas build --platform android --profile preview --non-interactive
+    - echo "$KEYSTORE_B64" | base64 -d > keystore.jks
+    - expo export --output-dir dist --public-url file://$CI_PROJECT_DIR/dist/android-index.json
+    - turtle build:android \
+        --type apk \
+        --keystore-path ./keystore.jks \
+        --keystore-alias $KEYSTORE_ALIAS \
+        --keystore-password $KEYSTORE_PASSWORD \
+        --key-password $KEYSTORE_PASSWORD \
+        --public-url file://$CI_PROJECT_DIR/dist/android-index.json \
+        --output ./app.apk
+  artifacts:
+    paths:
+      - app.apk
