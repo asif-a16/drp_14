@@ -1,36 +1,19 @@
-image: ubuntu:20.04
+image: erayalakese/eas-like-local-builder:latest
 
 stages:
   - build
-
-variables:
-  ANDROID_SDK_ROOT: "/sdk"
-  TURTLE_VERSION: "0.22.2"
 
 cache:
   paths:
     - node_modules/
 
 before_script:
-  - export DEBIAN_FRONTEND=noninteractive
-  - export TZ=Europe/London
-  - ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
-  - apt-get update && apt-get install -y openjdk-11-jdk wget unzip curl git python3 build-essential
-  - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
   - npm ci
-  - npm install -g expo-cli
-  # Install Android SDK
-  - mkdir -p $ANDROID_SDK_ROOT/cmdline-tools
-  - cd $ANDROID_SDK_ROOT/cmdline-tools
-  - curl -o tools.zip https://dl.google.com/android/repository/commandlinetools-linux-9477386_latest.zip
-  - unzip tools.zip -d latest
-  - yes | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --licenses
-  - $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.0"
-  # Back to app root
-  - cd $CI_PROJECT_DIR
 
-build_preview:
+build_android:
   stage: build
   script:
     - eas build --platform android --profile preview --non-interactive --local
-    - eas build --platform ios --profile preview --non-interactive --local
+  artifacts:
+    paths:
+      - ./dist/*.apk
