@@ -1,0 +1,18 @@
+image: node:18
+
+stages:
+  - build
+
+cache:
+  paths:
+    - node_modules/
+
+before_script:
+  - npm ci
+  - npm install -g eas-cli
+  - eas whoami
+
+build_preview:
+  stage: build
+  script:
+    - eas build --platform android --profile preview --non-interactive
