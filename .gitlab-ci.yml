@@ -1,4 +1,4 @@
-image: node:18
+image: thibmaek/expo-fastlane:latest
 
 stages:
   - build
@@ -9,15 +9,8 @@ cache:
 
 before_script:
   - npm ci
-  - npm install -g eas-cli firebase-tools
-  - eas whoami
 
 build_preview:
   stage: build
   script:
-    - eas build --platform android --profile preview --non-interactive
-    - wget $(eas build:list --json | jq -r '.[0].artifacts.buildUrl') -O app.apk
-    - firebase appdistribution:distribute app.apk \
-        --app drp14-2ea32 \
-        --token $FIREBASE_TOKEN \
-        --groups "qa-testers"
+    - expo prebuild --platform android --package com.drp14.diet

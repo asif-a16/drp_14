@@ -1,0 +1,18 @@
+default_platform(:android)
+
+platform :android do
+  desc "Build APK and upload to Firebase"
+  lane :beta do
+    gradle(
+      task: "assemble",
+      build_type: "Release"
+    )
+
+    firebase_app_distribution(
+      app: "drp14-2ea32",
+      firebase_cli_token: ENV["FIREBASE_TOKEN"],
+      apk_path: "app/build/outputs/apk/release/app-release.apk",
+      groups: "qa-testers"
+    )
+  end
+end
