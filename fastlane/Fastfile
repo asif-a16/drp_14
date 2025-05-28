@@ -4,6 +4,7 @@ platform :android do
   desc "Build APK and upload to Firebase"
   lane :beta do
     gradle(
+      project_dir: "android",
       task: "assemble",
       build_type: "Release"
     )
@@ -12,7 +13,7 @@ platform :android do
       app: "1:718780217766:android:adbd3506104346032b3767",
       firebase_cli_token: ENV["FIREBASE_TOKEN"],
       android_artifact_type: "APK",
-      android_artifact_path: "app/build/outputs/apk/release/app-release.apk",
+      android_artifact_path: "android/app/build/outputs/apk/release/app-release.apk",
       groups: "qa-testers"
     )
   end

@@ -13,6 +13,6 @@ before_script:
 build_preview:
   stage: build
   script:
-    - npx expo prebuild --platform android
-    - cd android
+    - npx expo prebuild --platform android --clean
+    - cd fastlane
     - fastlane beta
