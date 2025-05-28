@@ -20,7 +20,7 @@ RUN curl -fsSL https://deb.nodesource.com/setup_18.x | bash - \
     && apt-get install -y nodejs
 
 # Install Expo CLI and Firebase CLI globally
-RUN npm install -g firebase-tools
+RUN npm install -g expo-cli firebase-tools
 
 # Install Fastlane (Ruby gem)
 RUN gem install fastlane -NV
