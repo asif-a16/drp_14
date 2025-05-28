@@ -1,4 +1,4 @@
-image: thibmaek/expo-fastlane:latest
+image: cy4shot/expo-fastlane:latest
 
 stages:
   - build
@@ -14,3 +14,5 @@ build_preview:
   stage: build
   script:
     - expo prebuild --platform android --package com.drp14.diet
+    - cd android
+    - fastlane beta
