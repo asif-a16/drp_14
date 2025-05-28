@@ -13,6 +13,6 @@ before_script:
 build_preview:
   stage: build
   script:
-    - expo prebuild --platform android --package com.drp14.diet
+    - npx expo prebuild --platform android
     - cd android
     - fastlane beta
