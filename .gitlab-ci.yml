@@ -15,4 +15,4 @@ build_preview:
   script:
     - npx expo prebuild --platform android
     - cd android
-    - bundle exec fastlane beta
+    - fastlane beta
