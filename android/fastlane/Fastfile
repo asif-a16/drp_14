@@ -9,7 +9,7 @@ platform :android do
     )
 
     firebase_app_distribution(
-      app: "drp14-2ea32",
+      app: "1:718780217766:android:adbd3506104346032b3767",
       firebase_cli_token: ENV["FIREBASE_TOKEN"],
       android_artifact_type: "APK",
       android_artifact_path: "app/build/outputs/apk/release/app-release.apk",
