@@ -87,7 +87,7 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.drp14"
+    namespace 'com.drp14.diet'
     defaultConfig {
         applicationId 'com.drp14.diet'
         minSdkVersion rootProject.ext.minSdkVersion
