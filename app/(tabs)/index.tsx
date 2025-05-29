@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
-import { Alert, Button, StyleSheet } from 'react-native';
+import { Button, StyleSheet } from 'react-native';
 
 import ParallaxScrollView from '@/components/ParallaxScrollView';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
+import { registerIntake } from '@/lib/firebase';
 
 export default function HomeScreen() {
   return (
@@ -21,7 +22,14 @@ export default function HomeScreen() {
       <ThemedView style={styles.stepContainer}>
         <ThemedText type="subtitle">Record Food Eaten</ThemedText>
         <Button
-          onPress={() => Alert.alert('Record Food Eaten button pressed')}
+          onPress={() => {
+            console.log('Button pressed');
+            (async() => await registerIntake({
+              date: new Date().toISOString(),
+              name: 'Bosnian man eats burger',
+              calorie: 5000,
+            }))();
+          }}
           title="🍔"
           color="black"
           accessibilityLabel="Learn more about this black button"
