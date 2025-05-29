@@ -30,4 +30,4 @@ web_build_and_deploy:
     - when: never
   script:
     - npx expo export --platform web
-    - vercel deploy --prebuilt --cwd=dist --token=$VERCEL_TOKEN
+    - vercel deploy --cwd=dist --token=$VERCEL_TOKEN
