@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import Ionicons from "react-native-vector-icons/Ionicons";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
 import { getAllIntakes, IntakeItem } from "../../lib/firebase";
@@ -62,7 +61,7 @@ export default function HomeScreen() {
             onPress={() => setModalVisible(true)}
             style={styles.pointbutton}
           >
-            <Ionicons name="fast-food-outline" size={32} color="white" />
+            <Text style={styles.buttonIcon}>+</Text>
           </TouchableHighlight>
         </View>
         <View style={styles.historycontainer}>
@@ -87,7 +86,7 @@ export default function HomeScreen() {
                 </View>
               </TouchableOpacity>
             )}
-            keyExtractor={(item, index) => index.toString()}
+            keyExtractor={(item) => item.id}
           />
         </View>
         <AddIntakeModal
@@ -146,10 +145,18 @@ const styles = StyleSheet.create({
     bottom: 0,
     right: 0,
     backgroundColor: "#8a24b3",
-    borderRadius: 20000,
-    padding: 10,
+    borderRadius: 25,
+    width: 50,
+    height: 50,
+    justifyContent: "center",
+    alignItems: "center",
     borderWidth: 5,
     borderColor: "#e8def8",
+  },
+  buttonIcon: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: 'white',
   },
   historycontainer: {
     flex: 1,
