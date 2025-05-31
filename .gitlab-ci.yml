@@ -18,6 +18,8 @@ android_build:
       when: always
     - when: never
   script:
+    - export EXPO_PUBLIC_SUPABASE_URL=$EXPO_PUBLIC_SUPABASE_URL
+    - export EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY
     - npx expo prebuild --platform android --clean
     - cd fastlane
     - fastlane beta
@@ -29,5 +31,7 @@ web_build_and_deploy:
       when: always
     - when: never
   script:
+    - export EXPO_PUBLIC_SUPABASE_URL=$EXPO_PUBLIC_SUPABASE_URL
+    - export EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY
     - npx expo export --platform web
     - vercel deploy --prod --cwd=dist --token=$VERCEL_TOKEN
