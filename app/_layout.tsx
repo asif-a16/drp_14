@@ -1,13 +1,14 @@
 import { useFonts } from 'expo-font';
 import 'react-native-reanimated';
 
-import Account from '@/components/Account';
 import Auth from '@/components/Auth';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { supabase } from '@/lib/supabase';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Session } from '@supabase/supabase-js';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -26,23 +27,22 @@ export default function RootLayout() {
   }, [])
 
   if (!loaded) {
-    // Async font loading only occurs in development.
     return null;
   }
 
-  // return (
-  //   <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-  //     <Stack>
-  //       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-  //       <Stack.Screen name="+not-found" />
-  //     </Stack>
-  //     <StatusBar style="auto" />
-  //   </ThemeProvider>
-  // );
-
   return (
-  <View>
-    {session && session.user ? <Account key={session.user.id} session={session} /> : <Auth />}
-  </View>
-  )
+    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {session && session.user ? (
+        <>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="+not-found" />
+          </Stack>
+          <StatusBar style="auto" />
+        </>
+      ) : (
+        <Auth />
+      )}
+    </ThemeProvider>
+  );
 }
