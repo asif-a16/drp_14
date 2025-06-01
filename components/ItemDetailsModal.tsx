@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { deleteIntake, IntakeItem } from '../lib/firebase';
+import { deleteIntake, IntakeItem } from '../lib/supabase';
 
 interface ItemDetailsModalProps {
   visible: boolean;

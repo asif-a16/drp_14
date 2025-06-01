@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
-import { getAllIntakes, IntakeItem } from "../../lib/firebase";
+import { getAllIntakes, IntakeItem } from "../../lib/supabase";
 
 export default function HomeScreen() {
   const [data, setData] = useState<IntakeItem[]>([]);
