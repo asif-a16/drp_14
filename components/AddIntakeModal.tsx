@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { registerIntake } from '../lib/firebase';
+import { registerIntake } from '../lib/supabase';
 
 interface AddIntakeModalProps {
   visible: boolean;
