@@ -73,14 +73,14 @@ export default function HomeScreen() {
               <TouchableOpacity onPress={() => handleItemPress(item)}>
                 <View style={styles.historyitem}>
                   <View>
-                    <Text style={{ fontSize: 20, color: "white" }}>{item.title}</Text>
+                    <Text style={{ fontSize: 20, color: "white" }}>{item.name}</Text>
                     <Text style={{ fontSize: 14, color: "gray" }}>
                       {item.date ? new Date(item.date).toLocaleDateString() : "11/03/21"}
                     </Text>
                   </View>
                   <View style={styles.historyitemchip}>
                     <Text style={styles.historyitemchiptext}>
-                      {item.points}kcal
+                      {item.calorie}kcal
                     </Text>
                   </View>
                 </View>

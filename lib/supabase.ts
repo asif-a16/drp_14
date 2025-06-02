@@ -21,12 +21,7 @@ type IntakeData = {
   calorie: number;
 };
 
-type IntakeItem = {
-  id: string;
-  title: string;
-  points: number;
-  date?: string;
-};
+type IntakeItem = { id: string; } & IntakeData;
 
 async function registerIntake(intakeData: IntakeData): Promise<void> {
   const {
@@ -60,8 +55,8 @@ async function getAllIntakes(): Promise<IntakeItem[]> {
 
   return (data || []).map((item: any) => ({
     id: item.id,
-    title: item.name,
-    points: item.calorie,
+    name: item.name,
+    calorie: item.calorie,
     date: item.date,
   }));
 }
