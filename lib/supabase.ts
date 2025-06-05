@@ -95,9 +95,9 @@ async function getUserPoints(): Promise<number> {
   if (userError || !user) throw userError || new Error("User not logged in");
 
   const { data, error } = await supabase
-    .from('user_points')
+    .from('user_stats')
     .select('points')
-    .eq('id', user.id);
+    .eq('user_id', user.id);
 
   console.log(data, error, user.id);
 
