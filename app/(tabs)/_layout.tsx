@@ -4,7 +4,6 @@ import { Platform, StyleSheet, Text, TouchableOpacity } from 'react-native';
 
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import TabBarBackground from '@/components/ui/TabBarBackground';
-import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { supabase } from '@/lib/supabase';
 
@@ -19,21 +18,50 @@ export default function TabLayout() {
    return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: '#7c3aed',
+        tabBarInactiveTintColor: '#9ca3af',
         headerShown: true,
         tabBarBackground: TabBarBackground,
         tabBarStyle: Platform.select({
           ios: {
             position: 'absolute',
+            backgroundColor: 'rgba(255, 255, 255, 0.95)',
+            borderTopWidth: 0,
+            shadowColor: '#7c3aed',
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
           },
-          default: {},
+          default: {
+            backgroundColor: 'white',
+            borderTopWidth: 0,
+            elevation: 8,
+            shadowColor: '#7c3aed',
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+          },
         }),
+        headerStyle: {
+          backgroundColor: '#f8f6ff',
+          borderBottomWidth: 0,
+          shadowColor: '#7c3aed',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 8,
+          elevation: 4,
+        },
+        headerTitleStyle: {
+          color: '#374151',
+          fontSize: 20,
+          fontWeight: 'bold',
+        },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: 'Undiet',
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="house.fill" color={color} />
           ),
@@ -50,17 +78,22 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   signOutButton: {
-    marginRight: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    backgroundColor: '#732299',
-    borderRadius: 8,
+    marginRight: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#7c3aed',
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
   },
   signOutText: {
     color: 'white',
-    fontWeight: 'bold',
+    fontWeight: '600',
     fontSize: 14,
   },
 });

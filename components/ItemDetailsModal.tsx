@@ -69,8 +69,8 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
           </View>
           
           <View style={styles.detailRow}>
-            <Text style={styles.label}>Calories:</Text>
-            <Text style={styles.value}>{item.points} kcal</Text>
+            <Text style={styles.label}>Points:</Text>
+            <Text style={styles.value}>{item.points}</Text>
           </View>
           
           <View style={styles.detailRow}>
@@ -130,89 +130,114 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(124, 58, 237, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   modal: {
     backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 24,
+    padding: 32,
     width: '90%',
     maxWidth: 400,
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
   },
   title: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 20,
-    color: '#333',
+    marginBottom: 24,
+    color: '#374151',
   },
   errorText: {
-    color: '#dc3545',
+    color: '#ef4444',
     fontSize: 14,
-    marginBottom: 10,
+    marginBottom: 16,
     textAlign: 'center',
+    backgroundColor: '#fef2f2',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fecaca',
   },
   detailRow: {
+    backgroundColor: '#f9fafb',
     flexDirection: 'row',
-    marginBottom: 15,
+    marginBottom: 12,
     alignItems: 'center',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
   },
   label: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#666',
-    width: 80,
+    color: '#6b7280',
+    width: 100,
   },
   value: {
     fontSize: 16,
-    color: '#333',
+    color: '#374151',
     flex: 1,
+    fontWeight: '500',
   },
   confirmContainer: {
     marginTop: 20,
+    backgroundColor: '#fef2f2',
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#fecaca',
   },
   confirmText: {
     fontSize: 16,
-    color: '#333',
+    color: '#374151',
     textAlign: 'center',
     marginBottom: 20,
+    fontWeight: '500',
   },
   buttonContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 20,
+    marginTop: 24,
+    gap: 12,
   },
   button: {
     flex: 1,
-    padding: 15,
-    borderRadius: 10,
-    marginHorizontal: 5,
+    padding: 16,
+    borderRadius: 16,
+    alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#f3f4f6',
   },
   closeButton: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#f3f4f6',
   },
   deleteButton: {
-    backgroundColor: '#dc3545',
+    backgroundColor: '#ef4444',
+    shadowColor: '#ef4444',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
   cancelButtonText: {
-    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
-    color: '#666',
+    color: '#6b7280',
   },
   closeButtonText: {
-    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
-    color: '#666',
+    color: '#6b7280',
   },
   deleteButtonText: {
-    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
     color: 'white',

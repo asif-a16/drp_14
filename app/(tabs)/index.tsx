@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import {
   FlatList,
+  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
-  TouchableHighlight,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
@@ -51,169 +51,265 @@ export default function HomeScreen() {
   };
 
   return (
-      <View style={styles.container}>
-        <View style={{ paddingTop: 20 }}>
-          <Text style={{ color: "gray" }}>Next Cycle in 3 Days!</Text>
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* Header Section */}
+      <View style={styles.header}>
+        <View style={styles.levelBadge}>
+          <Text style={styles.levelText}>Badge</Text>
         </View>
-        <View style={styles.pointcircle}>
-          <View style={styles.centercontent}>
-            <Text style={styles.pointtext}>{userPoints}</Text>
-            <Text style={{ color: "white" }}>kcal</Text>
+        <Text style={styles.welcomeText}>Welcome back, Foodie! 🍎</Text>
+        <Text style={styles.subtitleText}>Track your nutrition journey</Text>
+      </View>
+
+      {/* Main Stats Card */}
+      <View style={styles.statsCard}>
+        <View style={styles.pointsContainer}>
+          <Text style={styles.pointsLabel}>Current Points</Text>
+          <Text style={styles.pointsValue}>{userPoints.toLocaleString()}</Text>
+        </View>
+
+        <TouchableOpacity
+          onPress={() => setModalVisible(true)}
+          style={styles.addButton}
+        >
+          <Text style={styles.addButtonIcon}>+</Text>
+          <Text style={styles.addButtonText}>Log Food</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Recent Foods Section */}
+      <View style={styles.recentSection}>
+        <Text style={styles.sectionTitle}>Recent Foods</Text>
+        {data.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyStateEmoji}>🍽️</Text>
+            <Text style={styles.emptyStateText}>No foods logged yet</Text>
+            <Text style={styles.emptyStateSubtext}>Start tracking your meals!</Text>
           </View>
-          <TouchableHighlight
-            onPress={() => setModalVisible(true)}
-            style={styles.pointbutton}
-          >
-            <Text style={styles.buttonIcon}>+</Text>
-          </TouchableHighlight>
-        </View>
-        <View style={styles.historycontainer}>
-          <Text style={styles.historytitle}>Recent Food Consumed</Text>
+        ) : (
           <FlatList
-            data={data}
-            style={{ paddingHorizontal: 10 }}
+            data={data.slice(0, 5)}
+            scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => handleItemPress(item)}>
-                <View style={styles.historyitem}>
-                  <View>
-                    <Text style={{ fontSize: 20, color: "white" }}>{item.name}</Text>
-                    <Text style={{ fontSize: 14, color: "gray" }}>
-                      {item.date ? new Date(item.date).toLocaleDateString() : "11/03/21"}
+                <View style={styles.foodCard}>
+                  <View style={styles.foodInfo}>
+                    <Text style={styles.foodName}>{item.name}</Text>
+                    <Text style={styles.foodDate}>
+                      {item.date ? new Date(item.date).toLocaleDateString() : "Today"}
                     </Text>
                   </View>
-                  <View style={styles.historyitemchip}>
-                    <Text style={styles.historyitemchiptext}>
-                      {item.points}kcal
-                    </Text>
+                  <View style={styles.pointChip}>
+                    <Text style={styles.pointText}>{item.points}</Text>
+                    <Text style={styles.pointUnit}>pts</Text>
                   </View>
                 </View>
               </TouchableOpacity>
             )}
             keyExtractor={(item) => item.id}
           />
-        </View>
-        <AddIntakeModal
-          visible={modalVisible}
-          onClose={() => setModalVisible(false)}
-          onSuccess={handleAddSuccess}
-        />
-        <ItemDetailsModal
-          visible={detailsModalVisible}
-          item={selectedItem}
-          onClose={() => {
-            setDetailsModalVisible(false);
-            setSelectedItem(null);
-          }}
-          onDelete={handleItemDelete}
-        />
+        )}
       </View>
+
+      <AddIntakeModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onSuccess={handleAddSuccess}
+      />
+      <ItemDetailsModal
+        visible={detailsModalVisible}
+        item={selectedItem}
+        onClose={() => {
+          setDetailsModalVisible(false);
+          setSelectedItem(null);
+        }}
+        onDelete={handleItemDelete}
+      />
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    marginTop: StatusBar.currentHeight || 0,
-    justifyContent: "center",
+    backgroundColor: "#f8f6ff",
+    paddingTop: StatusBar.currentHeight || 0,
+  },
+  header: {
+    padding: 24,
     alignItems: "center",
   },
-  item: {
-    backgroundColor: "#f9c2ff",
-    padding: 20,
-    marginVertical: 8,
-    marginHorizontal: 16,
+  levelBadge: {
+    backgroundColor: "#e8d5ff",
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    marginBottom: 12,
   },
-  title: {
-    fontSize: 32,
-  },
-  pointcircle: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    borderWidth: 7,
-    borderColor: "#e8def8",
-    justifyContent: "center",
-    alignItems: "center",
-    position: "relative",
-    marginTop: 20,
-    marginBottom: 20,
-  },
-  pointtext: {
-    fontSize: 74,
+  levelText: {
+    fontSize: 14,
     fontWeight: "bold",
-    color: "white",
+    color: "#7c3aed",
   },
-  pointbutton: {
-    position: "absolute",
-    bottom: 0,
-    right: 0,
-    backgroundColor: "#8a24b3",
-    borderRadius: 25,
-    width: 50,
-    height: 50,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 5,
-    borderColor: "#e8def8",
-  },
-  buttonIcon: {
+  welcomeText: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  historycontainer: {
-    flex: 1,
-    padding: 20,
-    width: "100%",
-  },
-  historytitle: {
-    fontSize: 16,
     fontWeight: "bold",
-    color: "gray",
-    marginBottom: 3,
-    marginLeft: 10,
+    color: "#374151",
+    marginBottom: 4,
   },
-  historyitem: {
-    padding: 15,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    borderWidth: 1,
-    borderColor: "gray",
-    borderRadius: 10,
-    marginBottom: 10,
+  subtitleText: {
+    fontSize: 16,
+    color: "#9ca3af",
   },
-  historyitemchip: {
-    paddingHorizontal: 12,
-    paddingVertical: 0,
-    borderRadius: 15,
-    backgroundColor: "#732299",
-    justifyContent: "center",
+  statsCard: {
+    backgroundColor: "white",
+    margin: 20,
+    borderRadius: 24,
+    padding: 24,
+    shadowColor: "#7c3aed",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  pointsContainer: {
     alignItems: "center",
+    marginBottom: 24,
   },
-  historyitemchiptext: {
+  pointsLabel: {
+    fontSize: 16,
+    color: "#9ca3af",
+    marginBottom: 8,
+  },
+  pointsValue: {
+    fontSize: 48,
+    fontWeight: "bold",
+    color: "#7c3aed",
+    marginBottom: 4,
+  },
+  addButton: {
+    backgroundColor: "#7c3aed",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 16,
+    borderRadius: 16,
+  },
+  addButtonIcon: {
+    fontSize: 24,
+    fontWeight: "bold",
+    color: "white",
+    marginRight: 8,
+  },
+  addButtonText: {
+    fontSize: 18,
+    fontWeight: "600",
     color: "white",
   },
-  circle: {
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: "#eee",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
+  achievementsContainer: {
+    marginHorizontal: 20,
+    marginBottom: 24,
   },
-  centercontent: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-  },
-  number: {
-    fontSize: 40,
+  sectionTitle: {
+    fontSize: 20,
     fontWeight: "bold",
+    color: "#374151",
+    marginBottom: 16,
   },
-  subtitle: {
+  badgesScroll: {
+    flexDirection: "row",
+  },
+  badge: {
+    backgroundColor: "#f3f4f6",
+    padding: 16,
+    borderRadius: 16,
+    alignItems: "center",
+    marginRight: 12,
+    width: 80,
+    opacity: 0.5,
+  },
+  badgeUnlocked: {
+    backgroundColor: "#fef3c7",
+    opacity: 1,
+  },
+  badgeEmoji: {
+    fontSize: 24,
+    marginBottom: 8,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#374151",
+    textAlign: "center",
+  },
+  recentSection: {
+    margin: 20,
+  },
+  emptyState: {
+    backgroundColor: "white",
+    padding: 40,
+    borderRadius: 20,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  emptyStateEmoji: {
+    fontSize: 48,
+    marginBottom: 16,
+  },
+  emptyStateText: {
+    fontSize: 18,
+    fontWeight: "600",
+    color: "#374151",
+    marginBottom: 8,
+  },
+  emptyStateSubtext: {
+    fontSize: 14,
+    color: "#9ca3af",
+  },
+  foodCard: {
+    backgroundColor: "white",
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 16,
+    borderRadius: 16,
+    marginBottom: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  foodInfo: {
+    flex: 1,
+  },
+  foodName: {
     fontSize: 16,
-    color: "#888",
-    marginTop: 4,
+    fontWeight: "600",
+    color: "#374151",
+    marginBottom: 4,
+  },
+  foodDate: {
+    fontSize: 14,
+    color: "#9ca3af",
+  },
+  pointChip: {
+    backgroundColor: "#ddd6fe",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  pointText: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#7c3aed",
+  },
+  pointUnit: {
+    fontSize: 12,
+    color: "#7c3aed",
   },
 });

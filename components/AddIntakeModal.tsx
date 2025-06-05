@@ -17,21 +17,21 @@ interface AddIntakeModalProps {
 
 export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntakeModalProps) {
   const [name, setName] = useState('');
-  const [calories, setCalories] = useState('');
+  const [points, setPoints] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   const handleSubmit = async () => {
     setError('');
     
-    if (!name.trim() || !calories.trim()) {
+    if (!name.trim() || !points.trim()) {
       setError('Please fill in all fields');
       return;
     }
 
-    const calorieNumber = parseInt(calories);
-    if (isNaN(calorieNumber) || calorieNumber <= 0) {
-      setError('Please enter a valid calorie amount');
+    const pointNumber = parseInt(points);
+    if (isNaN(pointNumber) || pointNumber <= 0) {
+      setError('Please enter a valid point amount');
       return;
     }
 
@@ -39,12 +39,12 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
     try {
       await registerIntake({
         name: name.trim(),
-        points: calorieNumber,
+        points: pointNumber,
         date: new Date().toISOString(),
       });
       
       setName('');
-      setCalories('');
+      setPoints('');
       setError('');
       onSuccess();
       onClose();
@@ -58,7 +58,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
 
   const handleClose = () => {
     setName('');
-    setCalories('');
+    setPoints('');
     setError('');
     onClose();
   };
@@ -85,12 +85,12 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
             placeholderTextColor="#999"
           />
           
-          <Text style={styles.label}>Calories</Text>
+          <Text style={styles.label}>Points</Text>
           <TextInput
             style={styles.input}
-            value={calories}
-            onChangeText={setCalories}
-            placeholder="Enter calories"
+            value={points}
+            onChangeText={setPoints}
+            placeholder="Enter points"
             placeholderTextColor="#999"
             keyboardType="numeric"
           />
@@ -122,72 +122,89 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(124, 58, 237, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
+    backdropFilter: 'blur(10px)',
   },
   modal: {
     backgroundColor: 'white',
-    borderRadius: 20,
-    padding: 20,
+    borderRadius: 24,
+    padding: 32,
     width: '90%',
     maxWidth: 400,
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
   },
   title: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: 'bold',
     textAlign: 'center',
-    marginBottom: 20,
-    color: '#333',
+    marginBottom: 8,
+    color: '#374151',
   },
   label: {
     fontSize: 16,
     fontWeight: '600',
     marginBottom: 8,
-    color: '#333',
+    color: '#374151',
+    marginTop: 16,
   },
   input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 10,
-    padding: 12,
+    borderWidth: 2,
+    borderColor: '#e5e7eb',
+    borderRadius: 16,
+    padding: 16,
     fontSize: 16,
-    marginBottom: 16,
-    color: '#333',
+    marginBottom: 8,
+    color: '#374151',
+    backgroundColor: '#f9fafb',
   },
   buttonContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 10,
+    marginTop: 24,
+    gap: 12,
   },
   button: {
     flex: 1,
-    padding: 15,
-    borderRadius: 10,
-    marginHorizontal: 5,
+    padding: 16,
+    borderRadius: 16,
+    alignItems: 'center',
   },
   cancelButton: {
-    backgroundColor: '#f0f0f0',
+    backgroundColor: '#f3f4f6',
   },
   submitButton: {
-    backgroundColor: '#8a24b3',
+    backgroundColor: '#7c3aed',
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
   },
   cancelButtonText: {
-    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
-    color: '#666',
+    color: '#6b7280',
   },
   submitButtonText: {
-    textAlign: 'center',
     fontSize: 16,
     fontWeight: '600',
     color: 'white',
   },
   errorText: {
-    color: '#dc3545',
+    color: '#ef4444',
     fontSize: 14,
-    marginBottom: 10,
+    marginBottom: 16,
     textAlign: 'center',
+    backgroundColor: '#fef2f2',
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fecaca',
   },
 });
