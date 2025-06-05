@@ -10,11 +10,12 @@ import {
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
-import { getAllIntakes, getUserPoints, IntakeItem } from "../../lib/supabase";
+import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem } from "../../lib/supabase";
 
 export default function HomeScreen() {
   const [data, setData] = useState<IntakeItem[]>([]);
   const [userPoints, setUserPoints] = useState<number>(0);
+  const [userStreak, setUserStreak] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
@@ -24,8 +25,10 @@ export default function HomeScreen() {
     try {
       const intakeData = await getAllIntakes();
       const points = await getUserPoints();
+      const streak = await getUserStreak();
       setData(intakeData);
       setUserPoints(points);
+      setUserStreak(streak);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -52,6 +55,15 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* Streak Badge in Top Left */}
+      <View style={styles.streakContainer}>
+        <View style={styles.streakBadge}>
+          <Text style={styles.streakEmoji}>🔥</Text>
+          <Text style={styles.streakNumber}>{userStreak}</Text>
+          <Text style={styles.streakText}>day{userStreak !== 1 ? 's' : ''}</Text>
+        </View>
+      </View>
+
       {/* Header Section */}
       <View style={styles.header}>
         <View style={styles.levelBadge}>
@@ -135,8 +147,43 @@ const styles = StyleSheet.create({
     backgroundColor: "#f8f6ff",
     paddingTop: StatusBar.currentHeight || 0,
   },
+  streakContainer: {
+    position: "absolute",
+    top: (StatusBar.currentHeight || 0) + 16,
+    left: 20,
+    zIndex: 1,
+  },
+  streakBadge: {
+    backgroundColor: "white",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  streakEmoji: {
+    fontSize: 16,
+    marginRight: 4,
+  },
+  streakNumber: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#ff6b35",
+    marginRight: 2,
+  },
+  streakText: {
+    fontSize: 12,
+    color: "#ff6b35",
+    fontWeight: "600",
+  },
   header: {
     padding: 24,
+    paddingTop: 64, // Add extra padding to account for streak badge
     alignItems: "center",
   },
   levelBadge: {
