@@ -128,6 +128,23 @@ async function getUserStreak(): Promise<number> {
   return data && data.length > 0 ? data[0].streak : 0;
 }
 
-export { deleteIntake, getAllIntakes, getUserPoints, getUserStreak, registerIntake, supabase };
+async function updateIntake(id: string, updateData: Partial<IntakeData>): Promise<void> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { error } = await supabase
+    .from('intake')
+    .update(updateData)
+    .eq('id', id)
+    .eq('user_id', user.id);
+
+  if (error) throw error;
+}
+
+export { deleteIntake, getAllIntakes, getUserPoints, getUserStreak, registerIntake, supabase, updateIntake };
 export type { IntakeData, IntakeItem, UserPoints };
 
