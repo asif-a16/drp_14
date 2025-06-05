@@ -10,10 +10,11 @@ import {
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
-import { getAllIntakes, IntakeItem } from "../../lib/supabase";
+import { getAllIntakes, getUserPoints, IntakeItem } from "../../lib/supabase";
 
 export default function HomeScreen() {
   const [data, setData] = useState<IntakeItem[]>([]);
+  const [userPoints, setUserPoints] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
@@ -22,7 +23,9 @@ export default function HomeScreen() {
   const fetchData = async () => {
     try {
       const intakeData = await getAllIntakes();
+      const points = await getUserPoints();
       setData(intakeData);
+      setUserPoints(points);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -54,7 +57,7 @@ export default function HomeScreen() {
         </View>
         <View style={styles.pointcircle}>
           <View style={styles.centercontent}>
-            <Text style={styles.pointtext}>1200</Text>
+            <Text style={styles.pointtext}>{userPoints}</Text>
             <Text style={{ color: "white" }}>kcal</Text>
           </View>
           <TouchableHighlight
@@ -80,7 +83,7 @@ export default function HomeScreen() {
                   </View>
                   <View style={styles.historyitemchip}>
                     <Text style={styles.historyitemchiptext}>
-                      {item.calorie}kcal
+                      {item.points}kcal
                     </Text>
                   </View>
                 </View>

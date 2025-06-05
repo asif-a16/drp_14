@@ -39,7 +39,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
     try {
       await registerIntake({
         name: name.trim(),
-        calorie: calorieNumber,
+        points: calorieNumber,
         date: new Date().toISOString(),
       });
       

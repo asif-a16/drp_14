@@ -65,7 +65,7 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
           
           <View style={styles.detailRow}>
             <Text style={styles.label}>Name:</Text>
-            <Text style={styles.value}>{item.title}</Text>
+            <Text style={styles.value}>{item.name}</Text>
           </View>
           
           <View style={styles.detailRow}>
@@ -83,7 +83,7 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
           {showConfirmDelete ? (
             <View style={styles.confirmContainer}>
               <Text style={styles.confirmText}>
-                Are you sure you want to delete "{item.title}"?
+                Are you sure you want to delete "{item.name}"?
               </Text>
               <View style={styles.buttonContainer}>
                 <TouchableOpacity

@@ -18,10 +18,15 @@ const supabase = createClient(
 type IntakeData = {
   date: string;
   name: string;
-  calorie: number;
+  points: number;
 };
 
 type IntakeItem = { id: string; } & IntakeData;
+
+type UserPoints = {
+  id: string;
+  points: number;
+};
 
 async function registerIntake(intakeData: IntakeData): Promise<void> {
   const {
@@ -33,7 +38,10 @@ async function registerIntake(intakeData: IntakeData): Promise<void> {
 
   const { error } = await supabase
     .from('intake')
-    .insert([{ ...intakeData, user_id: user.id }]);
+    .insert([{ ...intakeData, user_id: user.id }])
+    .select();
+
+  console.log(error);
 
   if (error) throw error;
 }
@@ -56,7 +64,7 @@ async function getAllIntakes(): Promise<IntakeItem[]> {
   return (data || []).map((item: any) => ({
     id: item.id,
     name: item.name,
-    calorie: item.calorie,
+    points: item.points,
     date: item.date,
   }));
 }
@@ -78,6 +86,27 @@ async function deleteIntake(id: string): Promise<void> {
   if (error) throw error;
 }
 
-export { deleteIntake, getAllIntakes, registerIntake, supabase };
-export type { IntakeData, IntakeItem };
+async function getUserPoints(): Promise<number> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { data, error } = await supabase
+    .from('user_points')
+    .select('points')
+    .eq('id', user.id);
+
+  console.log(data, error, user.id);
+
+  if (error) throw error;
+
+  // Return 0 if no records found, otherwise return the points from the first record
+  return data && data.length > 0 ? data[0].points : 0;
+}
+
+export { deleteIntake, getAllIntakes, getUserPoints, registerIntake, supabase };
+export type { IntakeData, IntakeItem, UserPoints };
 
