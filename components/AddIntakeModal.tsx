@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { registerIntake } from '../lib/supabase';
+import CustomPopup from './CustomPopup';
 
 interface AddIntakeModalProps {
   visible: boolean;
@@ -20,6 +21,22 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
   const [points, setPoints] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [popup, setPopup] = useState<{
+    visible: boolean;
+    message: string;
+    type?: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    visible: false,
+    message: '',
+  });
+
+  const showPopup = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    setPopup({ visible: true, message, type });
+  };
+
+  const hidePopup = () => {
+    setPopup({ ...popup, visible: false });
+  };
 
   const handleSubmit = async () => {
     setError('');
@@ -46,11 +63,15 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
       setName('');
       setPoints('');
       setError('');
-      onSuccess();
-      onClose();
+      showPopup('Food intake added successfully!', 'success');
+      setTimeout(() => {
+        hidePopup();
+        onSuccess();
+        onClose();
+      }, 1500);
     } catch (error) {
       console.error('Error adding intake:', error);
-      setError('Failed to add food intake. Please try again.');
+      showPopup('Failed to add food intake. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
@@ -60,62 +81,72 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
     setName('');
     setPoints('');
     setError('');
+    hidePopup();
     onClose();
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="slide"
-      onRequestClose={handleClose}
-    >
-      <View style={styles.overlay}>
-        <View style={styles.modal}>
-          <Text style={styles.title}>Add Food Intake</Text>
-          
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-          
-          <Text style={styles.label}>Food Name</Text>
-          <TextInput
-            style={styles.input}
-            value={name}
-            onChangeText={setName}
-            placeholder="Enter food name"
-            placeholderTextColor="#999"
-          />
-          
-          <Text style={styles.label}>Points</Text>
-          <TextInput
-            style={styles.input}
-            value={points}
-            onChangeText={setPoints}
-            placeholder="Enter points"
-            placeholderTextColor="#999"
-            keyboardType="numeric"
-          />
-          
-          <View style={styles.buttonContainer}>
-            <TouchableOpacity
-              style={[styles.button, styles.cancelButton]}
-              onPress={handleClose}
-            >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
-            </TouchableOpacity>
+    <>
+      <Modal
+        visible={visible}
+        transparent={true}
+        animationType="slide"
+        onRequestClose={handleClose}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.modal}>
+            <Text style={styles.title}>Add Food Intake</Text>
             
-            <TouchableOpacity
-              style={[styles.button, styles.submitButton]}
-              onPress={handleSubmit}
-              disabled={loading}
-            >
-              <Text style={styles.submitButtonText}>
-                {loading ? 'Adding...' : 'Add'}
-              </Text>
-            </TouchableOpacity>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            
+            <Text style={styles.label}>Food Name</Text>
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="Enter food name"
+              placeholderTextColor="#9ca3af"
+            />
+            
+            <Text style={styles.label}>Points</Text>
+            <TextInput
+              style={styles.input}
+              value={points}
+              onChangeText={setPoints}
+              placeholder="Enter points"
+              placeholderTextColor="#9ca3af"
+              keyboardType="numeric"
+            />
+            
+            <View style={styles.buttonContainer}>
+              <TouchableOpacity
+                style={[styles.button, styles.cancelButton]}
+                onPress={handleClose}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[styles.button, styles.submitButton]}
+                onPress={handleSubmit}
+                disabled={loading}
+              >
+                <Text style={styles.submitButtonText}>
+                  {loading ? 'Adding...' : 'Add'}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+
+      <CustomPopup
+        visible={popup.visible}
+        message={popup.message}
+        type={popup.type}
+        onClose={hidePopup}
+      />
+    </>
   );
 }
 

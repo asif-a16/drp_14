@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { deleteIntake, IntakeItem, updateIntake } from '../lib/supabase';
+import CustomPopup from './CustomPopup';
 
 interface ItemDetailsModalProps {
   visible: boolean;
@@ -23,6 +24,22 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
   const [name, setName] = useState('');
   const [points, setPoints] = useState('');
   const [hasChanges, setHasChanges] = useState(false);
+  const [popup, setPopup] = useState<{
+    visible: boolean;
+    message: string;
+    type?: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    visible: false,
+    message: '',
+  });
+
+  const showPopup = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    setPopup({ visible: true, message, type });
+  };
+
+  const hidePopup = () => {
+    setPopup({ ...popup, visible: false });
+  };
 
   useEffect(() => {
     if (item) {
@@ -63,11 +80,15 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
         points: pointNumber,
         date: item.date, // Keep original date
       });
-      onDelete(); // This will trigger a refresh of the data
-      handleClose();
+      showPopup('Item updated successfully!', 'success');
+      setTimeout(() => {
+        hidePopup();
+        onDelete(); // This will trigger a refresh of the data
+        handleClose();
+      }, 1500);
     } catch (error) {
       console.error('Error updating item:', error);
-      setError('Failed to update item. Please try again.');
+      showPopup('Failed to update item. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
@@ -84,12 +105,16 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
     setError('');
     try {
       await deleteIntake(item.id);
-      onDelete();
-      onClose();
-      setShowConfirmDelete(false);
+      showPopup('Item deleted successfully!', 'success');
+      setTimeout(() => {
+        hidePopup();
+        onDelete();
+        onClose();
+        setShowConfirmDelete(false);
+      }, 1500);
     } catch (error) {
       console.error('Error deleting item:', error);
-      setError('Failed to delete item. Please try again.');
+      showPopup('Failed to delete item. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
@@ -98,6 +123,7 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
   const handleClose = () => {
     setShowConfirmDelete(false);
     setError('');
+    hidePopup();
     if (item) {
       setName(item.name);
       setPoints(item.points.toString());
@@ -109,106 +135,115 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
   if (!item) return null;
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={handleClose}
-    >
-      <View style={styles.overlay}>
-        <View style={styles.modal}>
-          <Text style={styles.title}>Food Details</Text>
-          
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-          
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Name</Text>
-            <TextInput
-              style={styles.input}
-              value={name}
-              onChangeText={setName}
-              placeholder="Enter food name"
-              placeholderTextColor="#9ca3af"
-            />
-          </View>
-          
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Points</Text>
-            <TextInput
-              style={styles.input}
-              value={points}
-              onChangeText={setPoints}
-              placeholder="Enter points"
-              placeholderTextColor="#9ca3af"
-              keyboardType="numeric"
-            />
-          </View>
-          
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Date</Text>
-            <View style={styles.dateInput}>
-              <Text style={styles.dateText}>
-                {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
-              </Text>
+    <>
+      <Modal
+        visible={visible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={handleClose}
+      >
+        <View style={styles.overlay}>
+          <View style={styles.modal}>
+            <Text style={styles.title}>Food Details</Text>
+            
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Name</Text>
+              <TextInput
+                style={styles.input}
+                value={name}
+                onChangeText={setName}
+                placeholder="Enter food name"
+                placeholderTextColor="#9ca3af"
+              />
             </View>
-          </View>
-          
-          {showConfirmDelete ? (
-            <View style={styles.confirmContainer}>
-              <Text style={styles.confirmText}>
-                Are you sure you want to delete "{item.name}"?
-              </Text>
-              <View style={styles.buttonContainer}>
-                <TouchableOpacity
-                  style={[styles.button, styles.cancelButton]}
-                  onPress={() => setShowConfirmDelete(false)}
-                >
-                  <Text style={styles.cancelButtonText}>Cancel</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity
-                  style={[styles.button, styles.deleteButton]}
-                  onPress={performDelete}
-                  disabled={loading}
-                >
-                  <Text style={styles.deleteButtonText}>
-                    {loading ? 'Deleting...' : 'Delete'}
-                  </Text>
-                </TouchableOpacity>
+            
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Points</Text>
+              <TextInput
+                style={styles.input}
+                value={points}
+                onChangeText={setPoints}
+                placeholder="Enter points"
+                placeholderTextColor="#9ca3af"
+                keyboardType="numeric"
+              />
+            </View>
+            
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Date</Text>
+              <View style={styles.dateInput}>
+                <Text style={styles.dateText}>
+                  {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
+                </Text>
               </View>
             </View>
-          ) : (
-            <View style={styles.buttonContainer}>
-              <TouchableOpacity
-                style={[styles.button, styles.closeButton]}
-                onPress={handleClose}
-              >
-                <Text style={styles.closeButtonText}>Close</Text>
-              </TouchableOpacity>
-              
-              {hasChanges ? (
+            
+            {showConfirmDelete ? (
+              <View style={styles.confirmContainer}>
+                <Text style={styles.confirmText}>
+                  Are you sure you want to delete "{item.name}"?
+                </Text>
+                <View style={styles.buttonContainer}>
+                  <TouchableOpacity
+                    style={[styles.button, styles.cancelButton]}
+                    onPress={() => setShowConfirmDelete(false)}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity
+                    style={[styles.button, styles.deleteButton]}
+                    onPress={performDelete}
+                    disabled={loading}
+                  >
+                    <Text style={styles.deleteButtonText}>
+                      {loading ? 'Deleting...' : 'Delete'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.buttonContainer}>
                 <TouchableOpacity
-                  style={[styles.button, styles.saveButton]}
-                  onPress={handleSave}
-                  disabled={loading}
+                  style={[styles.button, styles.closeButton]}
+                  onPress={handleClose}
                 >
-                  <Text style={styles.saveButtonText}>
-                    {loading ? 'Saving...' : 'Save'}
-                  </Text>
+                  <Text style={styles.closeButtonText}>Close</Text>
                 </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  style={[styles.button, styles.deleteButton]}
-                  onPress={handleDelete}
-                >
-                  <Text style={styles.deleteButtonText}>Delete</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
+                
+                {hasChanges ? (
+                  <TouchableOpacity
+                    style={[styles.button, styles.saveButton]}
+                    onPress={handleSave}
+                    disabled={loading}
+                  >
+                    <Text style={styles.saveButtonText}>
+                      {loading ? 'Saving...' : 'Save'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.button, styles.deleteButton]}
+                    onPress={handleDelete}
+                  >
+                    <Text style={styles.deleteButtonText}>Delete</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            )}
+          </View>
         </View>
-      </View>
-    </Modal>
+      </Modal>
+
+      <CustomPopup
+        visible={popup.visible}
+        message={popup.message}
+        type={popup.type}
+        onClose={hidePopup}
+      />
+    </>
   );
 }
 
