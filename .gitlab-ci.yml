@@ -6,6 +6,7 @@ cache:
     - node_modules/
 
 before_script:
+  - whoami
   - npm i
 
 android_build:
@@ -19,7 +20,7 @@ android_build:
     - export EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY
     - npx expo prebuild --platform android --clean
     - cd fastlane
-    - fastlane beta
+    - sudo fastlane beta
 
 web_build_and_deploy:
   stage: build
