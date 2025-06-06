@@ -22,9 +22,12 @@ android_build:
   script:
     - export EXPO_PUBLIC_SUPABASE_URL=$EXPO_PUBLIC_SUPABASE_URL
     - export EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY
+    - export ANDROID_HOME=/root/android_sdk
+    - export ANDROID_SDK_ROOT=/root/android_sdk
     - npx expo prebuild --platform android --clean
+    - echo "sdk.dir=$ANDROID_HOME" > android/local.properties
     - cd fastlane
-    - ANDROID_HOME=/root/android_sdk sudo fastlane beta
+    - sudo fastlane beta
 
 web_build_and_deploy:
   stage: build
