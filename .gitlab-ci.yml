@@ -9,7 +9,7 @@ variables:
   ANDROID_HOME: "/root/android_sdk"
 
 before_script:
-  - su gitlab-runner
+  - export PATH=$PATH:/usr/local/bin
   - whoami
   - npm i
 
