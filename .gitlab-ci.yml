@@ -5,7 +5,12 @@ cache:
   paths:
     - node_modules/
 
+variables:
+  GIT_DEPTH: full
+  ANDROID_HOME: "/root/android_sdk"
+
 before_script:
+  - whoami
   - npm i
 
 android_build:
@@ -19,7 +24,7 @@ android_build:
     - export EXPO_PUBLIC_SUPABASE_ANON_KEY=$EXPO_PUBLIC_SUPABASE_ANON_KEY
     - npx expo prebuild --platform android --clean
     - cd fastlane
-    - fastlane beta
+    - ANDROID_HOME=/root/android_sdk sudo fastlane beta
 
 web_build_and_deploy:
   stage: build
