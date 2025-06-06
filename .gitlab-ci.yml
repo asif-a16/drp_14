@@ -27,7 +27,7 @@ android_build:
     - npx expo prebuild --platform android --clean
     - echo "sdk.dir=$ANDROID_HOME" > android/local.properties
     - cd fastlane
-    - sudo fastlane beta
+    - fastlane beta
 
 web_build_and_deploy:
   stage: build
