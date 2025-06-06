@@ -144,11 +144,13 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
             />
           </View>
           
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Date:</Text>
-            <Text style={styles.value}>
-              {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
-            </Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Date</Text>
+            <View style={styles.dateInput}>
+              <Text style={styles.dateText}>
+                {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
+              </Text>
+            </View>
           </View>
           
           {showConfirmDelete ? (
@@ -265,21 +267,17 @@ const styles = StyleSheet.create({
     color: '#374151',
     backgroundColor: '#f9fafb',
   },
-  detailRow: {
-    backgroundColor: '#f9fafb',
-    flexDirection: 'row',
-    marginBottom: 12,
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
+  dateInput: {
+    borderWidth: 2,
     borderColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: '#f3f4f6',
+    justifyContent: 'center',
   },
-  value: {
+  dateText: {
     fontSize: 16,
-    color: '#374151',
-    flex: 1,
-    fontWeight: '500',
+    color: '#6b7280',
   },
   confirmContainer: {
     marginTop: 20,

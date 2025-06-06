@@ -41,8 +41,6 @@ async function registerIntake(intakeData: IntakeData): Promise<void> {
     .insert([{ ...intakeData, user_id: user.id }])
     .select();
 
-  console.log(error);
-
   if (error) throw error;
 }
 
@@ -98,8 +96,6 @@ async function getUserPoints(): Promise<number> {
     .from('user_stats')
     .select('points')
     .eq('user_id', user.id);
-
-  console.log(data, error, user.id);
 
   if (error) throw error;
 

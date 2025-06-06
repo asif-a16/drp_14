@@ -50,6 +50,13 @@ export default function HomeScreen() {
     fetchData();
   };
 
+  // Helper function to get points color
+  const getPointsColor = () => {
+    if (userPoints < 0) return "#eb0e0e"; // Red for negative
+    if (userPoints === 0) return "#f97316"; // Orange for zero
+    return "#7c3aed"; // Purple for positive
+  };
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Header Section */}
@@ -61,11 +68,24 @@ export default function HomeScreen() {
         <Text style={styles.subtitleText}>Track your nutrition journey</Text>
       </View>
 
+      {/* Negative Points Warning */}
+      {userPoints < 0 && (
+        <View style={styles.warningCard}>
+          <Text style={styles.warningIcon}>⚠️</Text>
+          <Text style={styles.warningTitle}>Negative Points Alert!</Text>
+          <Text style={styles.warningText}>
+            Your points have gone below zero. Consider logging some healthy foods to get back on track!
+          </Text>
+        </View>
+      )}
+
       {/* Main Stats Card */}
       <View style={styles.statsCard}>
         <View style={styles.pointsContainer}>
           <Text style={styles.pointsLabel}>Current Points</Text>
-          <Text style={styles.pointsValue}>{userPoints.toLocaleString()}</Text>
+          <Text style={[styles.pointsValue, { color: getPointsColor() }]}>
+            {userPoints.toLocaleString()}
+          </Text>
         </View>
 
         <TouchableOpacity
@@ -184,7 +204,6 @@ const styles = StyleSheet.create({
   pointsValue: {
     fontSize: 48,
     fontWeight: "bold",
-    color: "#7c3aed",
     marginBottom: 4,
   },
   addButton: {
@@ -311,5 +330,37 @@ const styles = StyleSheet.create({
   pointUnit: {
     fontSize: 12,
     color: "#7c3aed",
+  },
+  warningCard: {
+    backgroundColor: "#fef2f2",
+    marginHorizontal: 20,
+    marginBottom: 16,
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: "#fecaca",
+    alignItems: "center",
+    shadowColor: "#ef4444",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  warningIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  warningTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#dc2626",
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  warningText: {
+    fontSize: 14,
+    color: "#7f1d1d",
+    textAlign: "center",
+    lineHeight: 20,
   },
 });
