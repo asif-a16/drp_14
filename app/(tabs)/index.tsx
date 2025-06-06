@@ -1,8 +1,8 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   FlatList,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -62,20 +62,16 @@ export default function HomeScreen() {
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Streak Badge in Top Left */}
-      <View style={styles.streakContainer}>
-        <View style={styles.streakBadge}>
+      {/* Header Section */}
+      <View style={styles.header}>
+        <TouchableOpacity 
+          style={styles.streakBadge}
+          onPress={() => router.push('/streaks')}
+        >
           <Text style={styles.streakEmoji}>🔥</Text>
           <Text style={styles.streakNumber}>{userStreak}</Text>
           <Text style={styles.streakText}>day{userStreak !== 1 ? 's' : ''}</Text>
-        </View>
-      </View>
-
-      {/* Header Section */}
-      <View style={styles.header}>
-        <View style={styles.levelBadge}>
-          <Text style={styles.levelText}>Badge</Text>
-        </View>
+        </TouchableOpacity>
         <Text style={styles.welcomeText}>Welcome back, Foodie! 🍎</Text>
         <Text style={styles.subtitleText}>Track your nutrition journey</Text>
       </View>
@@ -165,13 +161,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f6ff",
-    paddingTop: StatusBar.currentHeight || 0,
-  },
-  streakContainer: {
-    position: "absolute",
-    top: (StatusBar.currentHeight || 0) + 16,
-    left: 20,
-    zIndex: 1,
+    // Remove paddingTop to eliminate space at top
   },
   streakBadge: {
     backgroundColor: "white",
@@ -185,6 +175,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 4,
+    marginBottom: 12,
   },
   streakEmoji: {
     fontSize: 16,
@@ -203,7 +194,7 @@ const styles = StyleSheet.create({
   },
   header: {
     padding: 24,
-    paddingTop: 64, // Add extra padding to account for streak badge
+    paddingTop: 40,
     alignItems: "center",
   },
   levelBadge: {
