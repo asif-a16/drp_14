@@ -25,7 +25,6 @@ android_build:
     - export ANDROID_HOME=/root/android_sdk
     - export ANDROID_SDK_ROOT=/root/android_sdk
     - npx expo prebuild --platform android --clean
-    - echo "sdk.dir=$ANDROID_HOME" > android/local.properties
     - cd fastlane
     - fastlane beta
 
