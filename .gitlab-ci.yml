@@ -9,9 +9,8 @@ variables:
   ANDROID_HOME: "/root/android_sdk"
 
 before_script:
-  - export PATH=$PATH:/usr/bin
   - whoami
-  - npm i
+  - /usr/bin/npm i
 
 android_build:
   stage: build
