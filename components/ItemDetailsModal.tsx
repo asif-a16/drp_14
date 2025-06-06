@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { deleteIntake, IntakeItem } from '../lib/supabase';
+import { deleteIntake, IntakeItem, updateIntake } from '../lib/supabase';
 
 interface ItemDetailsModalProps {
   visible: boolean;
@@ -19,6 +20,58 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
   const [loading, setLoading] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState('');
+  const [name, setName] = useState('');
+  const [points, setPoints] = useState('');
+  const [hasChanges, setHasChanges] = useState(false);
+
+  useEffect(() => {
+    if (item) {
+      setName(item.name);
+      setPoints(item.points.toString());
+      setHasChanges(false);
+    }
+  }, [item]);
+
+  useEffect(() => {
+    if (item) {
+      const nameChanged = name !== item.name;
+      const pointsChanged = points !== item.points.toString();
+      setHasChanges(nameChanged || pointsChanged);
+    }
+  }, [name, points, item]);
+
+  const handleSave = async () => {
+    if (!item) return;
+
+    setError('');
+    
+    if (!name.trim() || !points.trim()) {
+      setError('Please fill in all fields');
+      return;
+    }
+
+    const pointNumber = parseInt(points);
+    if (isNaN(pointNumber) || pointNumber <= 0) {
+      setError('Please enter a valid point amount');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await updateIntake(item.id, {
+        name: name.trim(),
+        points: pointNumber,
+        date: item.date, // Keep original date
+      });
+      onDelete(); // This will trigger a refresh of the data
+      handleClose();
+    } catch (error) {
+      console.error('Error updating item:', error);
+      setError('Failed to update item. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleDelete = () => {
     setShowConfirmDelete(true);
@@ -45,6 +98,11 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
   const handleClose = () => {
     setShowConfirmDelete(false);
     setError('');
+    if (item) {
+      setName(item.name);
+      setPoints(item.points.toString());
+      setHasChanges(false);
+    }
     onClose();
   };
 
@@ -63,21 +121,36 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
           
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
           
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Name:</Text>
-            <Text style={styles.value}>{item.name}</Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Name</Text>
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="Enter food name"
+              placeholderTextColor="#9ca3af"
+            />
           </View>
           
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Points:</Text>
-            <Text style={styles.value}>{item.points}</Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Points</Text>
+            <TextInput
+              style={styles.input}
+              value={points}
+              onChangeText={setPoints}
+              placeholder="Enter points"
+              placeholderTextColor="#9ca3af"
+              keyboardType="numeric"
+            />
           </View>
           
-          <View style={styles.detailRow}>
-            <Text style={styles.label}>Date:</Text>
-            <Text style={styles.value}>
-              {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
-            </Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Date</Text>
+            <View style={styles.dateInput}>
+              <Text style={styles.dateText}>
+                {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
+              </Text>
+            </View>
           </View>
           
           {showConfirmDelete ? (
@@ -113,12 +186,24 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
                 <Text style={styles.closeButtonText}>Close</Text>
               </TouchableOpacity>
               
-              <TouchableOpacity
-                style={[styles.button, styles.deleteButton]}
-                onPress={handleDelete}
-              >
-                <Text style={styles.deleteButtonText}>Delete</Text>
-              </TouchableOpacity>
+              {hasChanges ? (
+                <TouchableOpacity
+                  style={[styles.button, styles.saveButton]}
+                  onPress={handleSave}
+                  disabled={loading}
+                >
+                  <Text style={styles.saveButtonText}>
+                    {loading ? 'Saving...' : 'Save'}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity
+                  style={[styles.button, styles.deleteButton]}
+                  onPress={handleDelete}
+                >
+                  <Text style={styles.deleteButtonText}>Delete</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -164,27 +249,35 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#fecaca',
   },
-  detailRow: {
-    backgroundColor: '#f9fafb',
-    flexDirection: 'row',
-    marginBottom: 12,
-    alignItems: 'center',
-    padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
+  inputContainer: {
+    marginBottom: 16,
   },
   label: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#6b7280',
-    width: 100,
+    color: '#374151',
+    marginBottom: 8,
   },
-  value: {
+  input: {
+    borderWidth: 2,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 12,
     fontSize: 16,
     color: '#374151',
-    flex: 1,
-    fontWeight: '500',
+    backgroundColor: '#f9fafb',
+  },
+  dateInput: {
+    borderWidth: 2,
+    borderColor: '#e5e7eb',
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: '#f3f4f6',
+    justifyContent: 'center',
+  },
+  dateText: {
+    fontSize: 16,
+    color: '#6b7280',
   },
   confirmContainer: {
     marginTop: 20,
@@ -227,6 +320,14 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 6,
   },
+  saveButton: {
+    backgroundColor: '#10b981',
+    shadowColor: '#10b981',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
   cancelButtonText: {
     fontSize: 16,
     fontWeight: '600',
@@ -238,6 +339,11 @@ const styles = StyleSheet.create({
     color: '#6b7280',
   },
   deleteButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+  },
+  saveButtonText: {
     fontSize: 16,
     fontWeight: '600',
     color: 'white',
