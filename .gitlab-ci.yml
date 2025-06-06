@@ -7,7 +7,6 @@ cache:
 
 variables:
   ANDROID_HOME: "/root/android_sdk"
-  PATH: "/usr/bin:$PATH"
 
 before_script:
   - whoami
