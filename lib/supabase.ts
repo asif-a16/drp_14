@@ -103,6 +103,27 @@ async function getUserPoints(): Promise<number> {
   return data && data.length > 0 ? data[0].points : 0;
 }
 
+async function getUserStreak(): Promise<number> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { data, error } = await supabase
+    .from('user_stats')
+    .select('streak')
+    .eq('user_id', user.id);
+
+  console.log(data, error, user.id);
+
+  if (error) throw error;
+
+  // Return 0 if no records found, otherwise return the streak from the first record
+  return data && data.length > 0 ? data[0].streak : 0;
+}
+
 async function updateIntake(id: string, updateData: Partial<IntakeData>): Promise<void> {
   const {
     data: { user },
@@ -120,6 +141,6 @@ async function updateIntake(id: string, updateData: Partial<IntakeData>): Promis
   if (error) throw error;
 }
 
-export { deleteIntake, getAllIntakes, getUserPoints, registerIntake, supabase, updateIntake };
+export { deleteIntake, getAllIntakes, getUserPoints, getUserStreak, registerIntake, supabase, updateIntake };
 export type { IntakeData, IntakeItem, UserPoints };
 
