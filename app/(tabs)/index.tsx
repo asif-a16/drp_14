@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   FlatList,
@@ -63,11 +64,14 @@ export default function HomeScreen() {
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       {/* Header Section */}
       <View style={styles.header}>
-        <View style={styles.streakBadge}>
+        <TouchableOpacity 
+          style={styles.streakBadge}
+          onPress={() => router.push('/streaks')}
+        >
           <Text style={styles.streakEmoji}>🔥</Text>
           <Text style={styles.streakNumber}>{userStreak}</Text>
           <Text style={styles.streakText}>day{userStreak !== 1 ? 's' : ''}</Text>
-        </View>
+        </TouchableOpacity>
         <Text style={styles.welcomeText}>Welcome back, Foodie! 🍎</Text>
         <Text style={styles.subtitleText}>Track your nutrition journey</Text>
       </View>
