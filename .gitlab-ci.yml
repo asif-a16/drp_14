@@ -1,5 +1,3 @@
-image: cy4shot/expo-fastlane:latest
-
 stages:
   - build
 
@@ -9,7 +7,6 @@ cache:
 
 before_script:
   - npm i
-  - npm install --global vercel
 
 android_build:
   stage: build

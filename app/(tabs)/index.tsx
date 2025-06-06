@@ -10,11 +10,12 @@ import {
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
-import { getAllIntakes, getUserPoints, IntakeItem } from "../../lib/supabase";
+import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem } from "../../lib/supabase";
 
 export default function HomeScreen() {
   const [data, setData] = useState<IntakeItem[]>([]);
   const [userPoints, setUserPoints] = useState<number>(0);
+  const [userStreak, setUserStreak] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [modalVisible, setModalVisible] = useState(false);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
@@ -24,8 +25,10 @@ export default function HomeScreen() {
     try {
       const intakeData = await getAllIntakes();
       const points = await getUserPoints();
+      const streak = await getUserStreak();
       setData(intakeData);
       setUserPoints(points);
+      setUserStreak(streak);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -50,8 +53,24 @@ export default function HomeScreen() {
     fetchData();
   };
 
+  // Helper function to get points color
+  const getPointsColor = () => {
+    if (userPoints < 0) return "#eb0e0e"; // Red for negative
+    if (userPoints === 0) return "#f97316"; // Orange for zero
+    return "#7c3aed"; // Purple for positive
+  };
+
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* Streak Badge in Top Left */}
+      <View style={styles.streakContainer}>
+        <View style={styles.streakBadge}>
+          <Text style={styles.streakEmoji}>🔥</Text>
+          <Text style={styles.streakNumber}>{userStreak}</Text>
+          <Text style={styles.streakText}>day{userStreak !== 1 ? 's' : ''}</Text>
+        </View>
+      </View>
+
       {/* Header Section */}
       <View style={styles.header}>
         <View style={styles.levelBadge}>
@@ -61,11 +80,24 @@ export default function HomeScreen() {
         <Text style={styles.subtitleText}>Track your nutrition journey</Text>
       </View>
 
+      {/* Negative Points Warning */}
+      {userPoints < 0 && (
+        <View style={styles.warningCard}>
+          <Text style={styles.warningIcon}>⚠️</Text>
+          <Text style={styles.warningTitle}>Negative Points Alert!</Text>
+          <Text style={styles.warningText}>
+            Your points have gone below zero. Consider logging some healthy foods to get back on track!
+          </Text>
+        </View>
+      )}
+
       {/* Main Stats Card */}
       <View style={styles.statsCard}>
         <View style={styles.pointsContainer}>
           <Text style={styles.pointsLabel}>Current Points</Text>
-          <Text style={styles.pointsValue}>{userPoints.toLocaleString()}</Text>
+          <Text style={[styles.pointsValue, { color: getPointsColor() }]}>
+            {userPoints.toLocaleString()}
+          </Text>
         </View>
 
         <TouchableOpacity
@@ -135,8 +167,43 @@ const styles = StyleSheet.create({
     backgroundColor: "#f8f6ff",
     paddingTop: StatusBar.currentHeight || 0,
   },
+  streakContainer: {
+    position: "absolute",
+    top: (StatusBar.currentHeight || 0) + 16,
+    left: 20,
+    zIndex: 1,
+  },
+  streakBadge: {
+    backgroundColor: "white",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  streakEmoji: {
+    fontSize: 16,
+    marginRight: 4,
+  },
+  streakNumber: {
+    fontSize: 16,
+    fontWeight: "bold",
+    color: "#ff6b35",
+    marginRight: 2,
+  },
+  streakText: {
+    fontSize: 12,
+    color: "#ff6b35",
+    fontWeight: "600",
+  },
   header: {
     padding: 24,
+    paddingTop: 64, // Add extra padding to account for streak badge
     alignItems: "center",
   },
   levelBadge: {
@@ -184,7 +251,6 @@ const styles = StyleSheet.create({
   pointsValue: {
     fontSize: 48,
     fontWeight: "bold",
-    color: "#7c3aed",
     marginBottom: 4,
   },
   addButton: {
@@ -311,5 +377,37 @@ const styles = StyleSheet.create({
   pointUnit: {
     fontSize: 12,
     color: "#7c3aed",
+  },
+  warningCard: {
+    backgroundColor: "#fef2f2",
+    marginHorizontal: 20,
+    marginBottom: 16,
+    borderRadius: 16,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: "#fecaca",
+    alignItems: "center",
+    shadowColor: "#ef4444",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  warningIcon: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  warningTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    color: "#dc2626",
+    marginBottom: 8,
+    textAlign: "center",
+  },
+  warningText: {
+    fontSize: 14,
+    color: "#7f1d1d",
+    textAlign: "center",
+    lineHeight: 20,
   },
 });
