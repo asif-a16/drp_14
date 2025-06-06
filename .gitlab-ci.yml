@@ -7,7 +7,6 @@ cache:
 
 variables:
   ANDROID_HOME: "/root/android_sdk"
-  PATH: "$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/tools:$ANDROID_HOME/tools/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
 before_script:
   - whoami
