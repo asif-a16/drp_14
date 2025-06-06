@@ -10,6 +10,7 @@ import { Session } from '@supabase/supabase-js';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
+import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
 
 function MainApp() {
@@ -17,6 +18,11 @@ function MainApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const { hasCompletedOnboarding, completeOnboarding, isLoading: onboardingLoading } = useOnboarding();
+
+  const handleSignOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) console.error('Error signing out:', error.message);
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -51,13 +57,54 @@ function MainApp() {
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen 
+          name="(tabs)" 
+          options={{ 
+            headerShown: true,
+            title: 'Undiet',
+            headerStyle: {
+              backgroundColor: '#f8f6ff',
+            },
+            headerTitleStyle: {
+              color: '#374151',
+              fontSize: 20,
+              fontWeight: 'bold',
+            },
+            headerRight: () => (
+              <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
+                <Text style={styles.signOutText}>Sign Out</Text>
+              </TouchableOpacity>
+            ),
+          }} 
+        />
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  signOutButton: {
+    marginRight: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    backgroundColor: '#7c3aed',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 4,
+  },
+  signOutText: {
+    color: 'white',
+    fontWeight: '600',
+    fontSize: 14,
+  },
+});
 
 export default function RootLayout() {
   const [loaded] = useFonts({
