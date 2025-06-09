@@ -11,6 +11,7 @@ import {
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
 import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem } from "../../lib/supabase";
+import { useTheme } from "../../contexts/ThemeContext";
 
 export default function HomeScreen() {
   const [data, setData] = useState<IntakeItem[]>([]);

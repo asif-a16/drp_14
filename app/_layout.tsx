@@ -5,16 +5,18 @@ import Auth from '@/components/Auth';
 import OnboardingScreen from '@/components/OnboardingScreen';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { supabase } from '@/lib/supabase';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 import { Session } from '@supabase/supabase-js';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity } from 'react-native';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
+import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 
 function MainApp() {
   const colorScheme = useColorScheme();
+  const { colors } = useTheme();
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const { hasCompletedOnboarding, completeOnboarding, isLoading: onboardingLoading } = useOnboarding();
@@ -55,7 +57,7 @@ function MainApp() {
 
   // User is authenticated and has completed onboarding
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <NavigationThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
       <Stack>
         <Stack.Screen 
           name="(tabs)" 
@@ -63,15 +65,15 @@ function MainApp() {
             headerShown: true,
             title: 'Undiet',
             headerStyle: {
-              backgroundColor: '#f8f6ff',
+              backgroundColor: colors.background,
             },
             headerTitleStyle: {
-              color: '#374151',
+              color: colors.text,
               fontSize: 20,
               fontWeight: 'bold',
             },
             headerRight: () => (
-              <TouchableOpacity style={styles.signOutButton} onPress={handleSignOut}>
+              <TouchableOpacity style={[styles.signOutButton, { backgroundColor: colors.primary }]} onPress={handleSignOut}>
                 <Text style={styles.signOutText}>Sign Out</Text>
               </TouchableOpacity>
             ),
@@ -80,7 +82,7 @@ function MainApp() {
         <Stack.Screen name="+not-found" />
       </Stack>
       <StatusBar style="auto" />
-    </ThemeProvider>
+    </NavigationThemeProvider>
   );
 }
 
@@ -89,7 +91,6 @@ const styles = StyleSheet.create({
     marginRight: 16,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    backgroundColor: '#7c3aed',
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -116,8 +117,10 @@ export default function RootLayout() {
   }
 
   return (
-    <OnboardingProvider>
-      <MainApp />
-    </OnboardingProvider>
+    <ThemeProvider>
+      <OnboardingProvider>
+        <MainApp />
+      </OnboardingProvider>
+    </ThemeProvider>
   );
 }
