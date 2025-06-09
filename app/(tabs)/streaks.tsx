@@ -5,9 +5,11 @@ import {
   Text,
   View
 } from "react-native";
+import { useTheme } from "../../contexts/ThemeContext";
 import { getUserStreak } from "../../lib/supabase";
 
 export default function StreaksScreen() {
+  const { colors } = useTheme();
   const [userStreak, setUserStreak] = useState<number>(0);
   const [loading, setLoading] = useState(true);
 
@@ -27,28 +29,28 @@ export default function StreaksScreen() {
   }, []);
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       {/* Main Streak Card */}
-      <View style={styles.mainCard}>
+      <View style={[styles.mainCard, { backgroundColor: colors.cardBackground, shadowColor: colors.orange }]}>
         <Text style={styles.streakEmoji}>🔥</Text>
-        <Text style={styles.streakNumber}>{userStreak}</Text>
-        <Text style={styles.streakLabel}>Day{userStreak !== 1 ? 's' : ''} Streak</Text>
-        <Text style={styles.streakDescription}>
+        <Text style={[styles.streakNumber, { color: colors.orange }]}>{userStreak}</Text>
+        <Text style={[styles.streakLabel, { color: colors.text }]}>Day{userStreak !== 1 ? 's' : ''} Streak</Text>
+        <Text style={[styles.streakDescription, { color: colors.textSecondary }]}>
           Motivational text goes here.
         </Text>
       </View>
 
       {/* Streak Information */}
       <View style={styles.infoSection}>
-        <Text style={styles.sectionTitle}>How Streaks Work</Text>
-        <View style={styles.infoCard}>
-          <Text style={styles.infoText}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>How Streaks Work</Text>
+        <View style={[styles.infoCard, { backgroundColor: colors.cardBackground }]}>
+          <Text style={[styles.infoText, { color: colors.text }]}>
             • How do streaks work?
           </Text>
-          <Text style={styles.infoText}>
+          <Text style={[styles.infoText, { color: colors.text }]}>
             • We don't really know yet.
           </Text>
-          <Text style={styles.infoText}>
+          <Text style={[styles.infoText, { color: colors.text }]}>
             • Let's get some feedback!
           </Text>
         </View>
@@ -60,15 +62,14 @@ export default function StreaksScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f6ff",
+    // backgroundColor will be set dynamically
   },
   mainCard: {
-    backgroundColor: "white",
+    // backgroundColor and shadowColor will be set dynamically
     margin: 20,
     borderRadius: 24,
     padding: 40,
     alignItems: "center",
-    shadowColor: "#ff6b35",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
@@ -81,18 +82,18 @@ const styles = StyleSheet.create({
   streakNumber: {
     fontSize: 72,
     fontWeight: "bold",
-    color: "#ff6b35",
+    // color will be set dynamically
     marginBottom: 8,
   },
   streakLabel: {
     fontSize: 24,
     fontWeight: "600",
-    color: "#374151",
+    // color will be set dynamically
     marginBottom: 12,
   },
   streakDescription: {
     fontSize: 16,
-    color: "#9ca3af",
+    // color will be set dynamically
     textAlign: "center",
     lineHeight: 22,
   },
@@ -102,11 +103,11 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#374151",
+    // color will be set dynamically
     marginBottom: 16,
   },
   infoCard: {
-    backgroundColor: "white",
+    // backgroundColor will be set dynamically
     padding: 20,
     borderRadius: 16,
     shadowColor: "#000",
@@ -117,7 +118,7 @@ const styles = StyleSheet.create({
   },
   infoText: {
     fontSize: 16,
-    color: "#374151",
+    // color will be set dynamically
     lineHeight: 24,
     marginBottom: 8,
   },

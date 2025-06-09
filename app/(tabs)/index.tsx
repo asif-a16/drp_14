@@ -10,10 +10,11 @@ import {
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
-import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem } from "../../lib/supabase";
 import { useTheme } from "../../contexts/ThemeContext";
+import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem } from "../../lib/supabase";
 
 export default function HomeScreen() {
+  const { colors } = useTheme();
   const [data, setData] = useState<IntakeItem[]>([]);
   const [userPoints, setUserPoints] = useState<number>(0);
   const [userStreak, setUserStreak] = useState<number>(0);
@@ -62,19 +63,19 @@ export default function HomeScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       {/* Header Section */}
       <View style={styles.header}>
         <TouchableOpacity 
-          style={styles.streakBadge}
+          style={[styles.streakBadge, { backgroundColor: colors.cardBackground }]}
           onPress={() => router.push('/streaks')}
         >
           <Text style={styles.streakEmoji}>🔥</Text>
           <Text style={styles.streakNumber}>{userStreak}</Text>
           <Text style={styles.streakText}>day{userStreak !== 1 ? 's' : ''}</Text>
         </TouchableOpacity>
-        <Text style={styles.welcomeText}>Welcome back, Foodie! 🍎</Text>
-        <Text style={styles.subtitleText}>Track your nutrition journey</Text>
+        <Text style={[styles.welcomeText, { color: colors.text }]}>Welcome back, Foodie! 🍎</Text>
+        <Text style={[styles.subtitleText, { color: colors.textSecondary }]}>Track your nutrition journey</Text>
       </View>
 
       {/* Negative Points Warning */}
@@ -89,9 +90,9 @@ export default function HomeScreen() {
       )}
 
       {/* Main Stats Card */}
-      <View style={styles.statsCard}>
+      <View style={[styles.statsCard, { backgroundColor: colors.cardBackground, shadowColor: colors.primary }]}>
         <View style={styles.pointsContainer}>
-          <Text style={styles.pointsLabel}>Current Points</Text>
+          <Text style={[styles.pointsLabel, { color: colors.textSecondary }]}>Current Points</Text>
           <Text style={[styles.pointsValue, { color: getPointsColor() }]}>
             {userPoints.toLocaleString()}
           </Text>
@@ -99,7 +100,7 @@ export default function HomeScreen() {
 
         <TouchableOpacity
           onPress={() => setModalVisible(true)}
-          style={styles.addButton}
+          style={[styles.addButton, { backgroundColor: colors.primary }]}
         >
           <Text style={styles.addButtonIcon}>+</Text>
           <Text style={styles.addButtonText}>Log Food</Text>
@@ -108,12 +109,12 @@ export default function HomeScreen() {
 
       {/* Recent Foods Section */}
       <View style={styles.recentSection}>
-        <Text style={styles.sectionTitle}>Recent Foods</Text>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Foods</Text>
         {data.length === 0 ? (
-          <View style={styles.emptyState}>
+          <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
             <Text style={styles.emptyStateEmoji}>🍽️</Text>
-            <Text style={styles.emptyStateText}>No foods logged yet</Text>
-            <Text style={styles.emptyStateSubtext}>Start tracking your meals!</Text>
+            <Text style={[styles.emptyStateText, { color: colors.text }]}>No foods logged yet</Text>
+            <Text style={[styles.emptyStateSubtext, { color: colors.textSecondary }]}>Start tracking your meals!</Text>
           </View>
         ) : (
           <FlatList
@@ -121,16 +122,16 @@ export default function HomeScreen() {
             scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => handleItemPress(item)}>
-                <View style={styles.foodCard}>
+                <View style={[styles.foodCard, { backgroundColor: colors.cardBackground }]}>
                   <View style={styles.foodInfo}>
-                    <Text style={styles.foodName}>{item.name}</Text>
-                    <Text style={styles.foodDate}>
+                    <Text style={[styles.foodName, { color: colors.text }]}>{item.name}</Text>
+                    <Text style={[styles.foodDate, { color: colors.textSecondary }]}>
                       {item.date ? new Date(item.date).toLocaleDateString() : "Today"}
                     </Text>
                   </View>
-                  <View style={styles.pointChip}>
-                    <Text style={styles.pointText}>{item.points}</Text>
-                    <Text style={styles.pointUnit}>pts</Text>
+                  <View style={[styles.pointChip, { backgroundColor: colors.primaryLight }]}>
+                    <Text style={[styles.pointText, { color: colors.primary }]}>{item.points}</Text>
+                    <Text style={[styles.pointUnit, { color: colors.primary }]}>pts</Text>
                   </View>
                 </View>
               </TouchableOpacity>
@@ -161,11 +162,10 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#f8f6ff",
-    // Remove paddingTop to eliminate space at top
+    // Background color will be set dynamically
   },
   streakBadge: {
-    backgroundColor: "white",
+    // backgroundColor will be set dynamically
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
@@ -213,19 +213,18 @@ const styles = StyleSheet.create({
   welcomeText: {
     fontSize: 24,
     fontWeight: "bold",
-    color: "#374151",
+    // color will be set dynamically
     marginBottom: 4,
   },
   subtitleText: {
     fontSize: 16,
-    color: "#9ca3af",
+    // color will be set dynamically
   },
   statsCard: {
-    backgroundColor: "white",
+    // backgroundColor and shadowColor will be set dynamically
     margin: 20,
     borderRadius: 24,
     padding: 24,
-    shadowColor: "#7c3aed",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -237,7 +236,7 @@ const styles = StyleSheet.create({
   },
   pointsLabel: {
     fontSize: 16,
-    color: "#9ca3af",
+    // color will be set dynamically
     marginBottom: 8,
   },
   pointsValue: {
@@ -246,7 +245,6 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   addButton: {
-    backgroundColor: "#7c3aed",
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -271,7 +269,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#374151",
+    // color will be set dynamically
     marginBottom: 16,
   },
   badgesScroll: {
@@ -304,7 +302,7 @@ const styles = StyleSheet.create({
     margin: 20,
   },
   emptyState: {
-    backgroundColor: "white",
+    // backgroundColor will be set dynamically
     padding: 40,
     borderRadius: 20,
     alignItems: "center",
@@ -321,15 +319,15 @@ const styles = StyleSheet.create({
   emptyStateText: {
     fontSize: 18,
     fontWeight: "600",
-    color: "#374151",
+    // color will be set dynamically
     marginBottom: 8,
   },
   emptyStateSubtext: {
     fontSize: 14,
-    color: "#9ca3af",
+    // color will be set dynamically
   },
   foodCard: {
-    backgroundColor: "white",
+    // backgroundColor will be set dynamically
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
@@ -347,15 +345,15 @@ const styles = StyleSheet.create({
   foodName: {
     fontSize: 16,
     fontWeight: "600",
-    color: "#374151",
+    // color will be set dynamically
     marginBottom: 4,
   },
   foodDate: {
     fontSize: 14,
-    color: "#9ca3af",
+    // color will be set dynamically
   },
   pointChip: {
-    backgroundColor: "#ddd6fe",
+    // backgroundColor will be set dynamically
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
@@ -364,11 +362,11 @@ const styles = StyleSheet.create({
   pointText: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#7c3aed",
+    // color will be set dynamically
   },
   pointUnit: {
     fontSize: 12,
-    color: "#7c3aed",
+    // color will be set dynamically
   },
   warningCard: {
     backgroundColor: "#fef2f2",
