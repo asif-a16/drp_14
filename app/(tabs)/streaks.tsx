@@ -31,27 +31,47 @@ export default function StreaksScreen() {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       {/* Main Streak Card */}
-      <View style={[styles.mainCard, { backgroundColor: colors.cardBackground, shadowColor: colors.orange }]}>
+      <View style={[
+        styles.mainCard, 
+        { 
+          backgroundColor: colors.cardBackground, 
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.2,
+          shadowRadius: 12,
+          elevation: 8,
+        }
+      ]}>
         <Text style={styles.streakEmoji}>🔥</Text>
-        <Text style={[styles.streakNumber, { color: colors.orange }]}>{userStreak}</Text>
+        <Text style={[styles.streakNumber, { color: colors.warning }]}>{userStreak}</Text>
         <Text style={[styles.streakLabel, { color: colors.text }]}>Day{userStreak !== 1 ? 's' : ''} Streak</Text>
         <Text style={[styles.streakDescription, { color: colors.textSecondary }]}>
-          Motivational text goes here.
+          Keep up the great work! Every day counts.
         </Text>
       </View>
 
       {/* Streak Information */}
       <View style={styles.infoSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>How Streaks Work</Text>
-        <View style={[styles.infoCard, { backgroundColor: colors.cardBackground }]}>
+        <View style={[
+          styles.infoCard, 
+          { 
+            backgroundColor: colors.cardBackground, 
+            shadowColor: colors.primary,
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3,
+          }
+        ]}>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • How do streaks work?
+            • Track your daily nutrition goals consistently
           </Text>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • We don't really know yet.
+            • Log healthy foods to maintain your streak
           </Text>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • Let's get some feedback!
+            • Build healthy habits one day at a time
           </Text>
         </View>
       </View>
@@ -65,15 +85,10 @@ const styles = StyleSheet.create({
     // backgroundColor will be set dynamically
   },
   mainCard: {
-    // backgroundColor and shadowColor will be set dynamically
     margin: 20,
     borderRadius: 24,
     padding: 40,
     alignItems: "center",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 8,
   },
   streakEmoji: {
     fontSize: 80,
@@ -107,14 +122,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   infoCard: {
-    // backgroundColor will be set dynamically
     padding: 20,
     borderRadius: 16,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
   },
   infoText: {
     fontSize: 16,

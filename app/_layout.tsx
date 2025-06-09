@@ -79,7 +79,17 @@ function MainApp() {
               fontWeight: 'bold',
             },
             headerRight: () => (
-              <TouchableOpacity style={[styles.signOutButton, { backgroundColor: colors.primary }]} onPress={handleSignOut}>
+              <TouchableOpacity style={[
+                styles.signOutButton, 
+                { 
+                  backgroundColor: colors.primary, 
+                  shadowColor: colors.primary,
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.3,
+                  shadowRadius: 4,
+                  elevation: 4,
+                }
+              ]} onPress={handleSignOut}>
                 <Text style={styles.signOutText}>Sign Out</Text>
               </TouchableOpacity>
             ),
@@ -100,11 +110,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#7c3aed',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
   },
   signOutText: {
     color: 'white',

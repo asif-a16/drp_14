@@ -67,7 +67,17 @@ export default function HomeScreen() {
       {/* Header Section */}
       <View style={styles.header}>
         <TouchableOpacity 
-          style={[styles.streakBadge, { backgroundColor: colors.cardBackground }]}
+          style={[
+            styles.streakBadge, 
+            { 
+              backgroundColor: colors.cardBackground, 
+              shadowColor: colors.primary,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.1,
+              shadowRadius: 4,
+              elevation: 4,
+            }
+          ]}
           onPress={() => router.push('/streaks')}
         >
           <Text style={styles.streakEmoji}>🔥</Text>
@@ -80,7 +90,16 @@ export default function HomeScreen() {
 
       {/* Negative Points Warning */}
       {userPoints < 0 && (
-        <View style={styles.warningCard}>
+        <View style={[
+          styles.warningCard, 
+          { 
+            shadowColor: colors.warning,
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 4,
+          }
+        ]}>
           <Text style={styles.warningIcon}>⚠️</Text>
           <Text style={styles.warningTitle}>Negative Points Alert!</Text>
           <Text style={styles.warningText}>
@@ -90,7 +109,17 @@ export default function HomeScreen() {
       )}
 
       {/* Main Stats Card */}
-      <View style={[styles.statsCard, { backgroundColor: colors.cardBackground, shadowColor: colors.primary }]}>
+      <View style={[
+        styles.statsCard, 
+        { 
+          backgroundColor: colors.cardBackground, 
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 8,
+        }
+      ]}>
         <View style={styles.pointsContainer}>
           <Text style={[styles.pointsLabel, { color: colors.textSecondary }]}>Current Points</Text>
           <Text style={[styles.pointsValue, { color: getPointsColor() }]}>
@@ -111,7 +140,17 @@ export default function HomeScreen() {
       <View style={styles.recentSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Foods</Text>
         {data.length === 0 ? (
-          <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
+          <View style={[
+            styles.emptyState, 
+            { 
+              backgroundColor: colors.cardBackground, 
+              shadowColor: colors.primary,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.1,
+              shadowRadius: 8,
+              elevation: 3,
+            }
+          ]}>
             <Text style={styles.emptyStateEmoji}>🍽️</Text>
             <Text style={[styles.emptyStateText, { color: colors.text }]}>No foods logged yet</Text>
             <Text style={[styles.emptyStateSubtext, { color: colors.textSecondary }]}>Start tracking your meals!</Text>
@@ -122,7 +161,17 @@ export default function HomeScreen() {
             scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => handleItemPress(item)}>
-                <View style={[styles.foodCard, { backgroundColor: colors.cardBackground }]}>
+                <View style={[
+                  styles.foodCard, 
+                  { 
+                    backgroundColor: colors.cardBackground, 
+                    shadowColor: colors.primary,
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.1,
+                    shadowRadius: 8,
+                    elevation: 3,
+                  }
+                ]}>
                   <View style={styles.foodInfo}>
                     <Text style={[styles.foodName, { color: colors.text }]}>{item.name}</Text>
                     <Text style={[styles.foodDate, { color: colors.textSecondary }]}>
@@ -165,17 +214,11 @@ const styles = StyleSheet.create({
     // Background color will be set dynamically
   },
   streakBadge: {
-    // backgroundColor will be set dynamically
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
     flexDirection: "row",
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
     marginBottom: 12,
   },
   streakEmoji: {
@@ -221,14 +264,9 @@ const styles = StyleSheet.create({
     // color will be set dynamically
   },
   statsCard: {
-    // backgroundColor and shadowColor will be set dynamically
     margin: 20,
     borderRadius: 24,
     padding: 24,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
   },
   pointsContainer: {
     alignItems: "center",
@@ -302,15 +340,9 @@ const styles = StyleSheet.create({
     margin: 20,
   },
   emptyState: {
-    // backgroundColor will be set dynamically
     padding: 40,
     borderRadius: 20,
     alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
   },
   emptyStateEmoji: {
     fontSize: 48,
@@ -327,17 +359,11 @@ const styles = StyleSheet.create({
     // color will be set dynamically
   },
   foodCard: {
-    // backgroundColor will be set dynamically
     flexDirection: "row",
     alignItems: "center",
     padding: 16,
     borderRadius: 16,
     marginBottom: 12,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 3,
   },
   foodInfo: {
     flex: 1,
@@ -377,11 +403,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#fecaca",
     alignItems: "center",
-    shadowColor: "#ef4444",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
   },
   warningIcon: {
     fontSize: 32,

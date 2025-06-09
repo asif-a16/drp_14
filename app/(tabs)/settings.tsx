@@ -30,7 +30,17 @@ export default function SettingsScreen() {
       </View>
 
       {/* Theme Section */}
-      <View style={[styles.section, { backgroundColor: colors.cardBackground }]}>
+      <View style={[
+        styles.section, 
+        { 
+          backgroundColor: colors.cardBackground, 
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 8,
+        }
+      ]}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>🎨 Theme Palette</Text>
         <Text style={[styles.sectionDescription, { color: colors.textSecondary }]}>
           Choose your preferred color scheme
@@ -43,7 +53,14 @@ export default function SettingsScreen() {
               onPress={() => handlePaletteSelect(paletteOption.key)}
               style={[
                 styles.paletteCard,
-                { backgroundColor: ColorPalettes[paletteOption.key].cardBackground },
+                { 
+                  backgroundColor: ColorPalettes[paletteOption.key].cardBackground, 
+                  shadowColor: ColorPalettes[paletteOption.key].primary,
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 6,
+                  elevation: 4,
+                },
                 palette === paletteOption.key && styles.selectedCard,
                 palette === paletteOption.key && { borderColor: colors.primary },
               ]}
@@ -72,7 +89,17 @@ export default function SettingsScreen() {
       </View>
 
       {/* Current Palette Preview */}
-      <View style={[styles.section, { backgroundColor: colors.cardBackground }]}>
+      <View style={[
+        styles.section, 
+        { 
+          backgroundColor: colors.cardBackground, 
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.1,
+          shadowRadius: 12,
+          elevation: 8,
+        }
+      ]}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>🖼️ Preview</Text>
         <View style={styles.previewContainer}>
           <View style={styles.colorRow}>
@@ -114,11 +141,6 @@ const styles = StyleSheet.create({
     margin: 20,
     borderRadius: 24,
     padding: 24,
-    shadowColor: '#7c3aed',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 8,
   },
   sectionTitle: {
     fontSize: 20,
