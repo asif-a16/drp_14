@@ -22,6 +22,8 @@ export default function HomeScreen() {
   const [modalVisible, setModalVisible] = useState(false);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState<IntakeItem | null>(null);
+  const [sortBy, setSortBy] = useState<'name' | 'date' | 'points'>('date');
+  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   const fetchData = async () => {
     try {
@@ -60,6 +62,43 @@ export default function HomeScreen() {
     if (userPoints < 0) return "#eb0e0e"; // Red for negative
     if (userPoints === 0) return "#f97316"; // Orange for zero
     return "#7c3aed"; // Purple for positive
+  };
+
+  // Helper function to sort data
+  const getSortedData = () => {
+    const sortedData = [...data];
+    switch (sortBy) {
+      case 'name':
+        return sortedData.sort((a, b) => {
+          const comparison = a.name.localeCompare(b.name);
+          return sortDirection === 'asc' ? comparison : -comparison;
+        });
+      case 'date':
+        return sortedData.sort((a, b) => {
+          const comparison = new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime();
+          return sortDirection === 'desc' ? comparison : -comparison;
+        });
+      case 'points':
+        return sortedData.sort((a, b) => {
+          const comparison = b.points - a.points;
+          return sortDirection === 'desc' ? comparison : -comparison;
+        });
+      default:
+        return sortedData;
+    }
+  };
+
+  // Handle sort button press - toggle direction if same sort, or change sort and reset direction
+  const handleSortPress = (newSortBy: 'name' | 'date' | 'points') => {
+    if (sortBy === newSortBy) {
+      // Toggle direction if clicking the same sort option
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      // Change sort option and set appropriate default direction
+      setSortBy(newSortBy);
+      // Default directions: name/points = asc, date = desc
+      setSortDirection(newSortBy === 'date' ? 'desc' : 'asc');
+    }
   };
 
   return (
@@ -139,6 +178,69 @@ export default function HomeScreen() {
       {/* Recent Foods Section */}
       <View style={styles.recentSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Foods</Text>
+        
+        {/* Sorting Controls */}
+        {data.length > 0 && (
+          <View style={styles.sortingContainer}>
+            <Text style={[styles.sortLabel, { color: colors.textSecondary }]}>Sort by (tap to toggle direction):</Text>
+            <View style={styles.sortButtons}>
+              <TouchableOpacity
+                style={[
+                  styles.sortButton,
+                  { 
+                    backgroundColor: sortBy === 'name' ? colors.primary : colors.background,
+                    borderColor: colors.primary,
+                  }
+                ]}
+                onPress={() => handleSortPress('name')}
+              >
+                <Text style={[
+                  styles.sortButtonText,
+                  { color: sortBy === 'name' ? 'white' : colors.primary }
+                ]}>
+                  Name {sortBy === 'name' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[
+                  styles.sortButton,
+                  { 
+                    backgroundColor: sortBy === 'date' ? colors.primary : colors.background,
+                    borderColor: colors.primary,
+                  }
+                ]}
+                onPress={() => handleSortPress('date')}
+              >
+                <Text style={[
+                  styles.sortButtonText,
+                  { color: sortBy === 'date' ? 'white' : colors.primary }
+                ]}>
+                  Date {sortBy === 'date' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                </Text>
+              </TouchableOpacity>
+              
+              <TouchableOpacity
+                style={[
+                  styles.sortButton,
+                  { 
+                    backgroundColor: sortBy === 'points' ? colors.primary : colors.background,
+                    borderColor: colors.primary,
+                  }
+                ]}
+                onPress={() => handleSortPress('points')}
+              >
+                <Text style={[
+                  styles.sortButtonText,
+                  { color: sortBy === 'points' ? 'white' : colors.primary }
+                ]}>
+                  Points {sortBy === 'points' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+        
         {data.length === 0 ? (
           <View style={[
             styles.emptyState, 
@@ -157,7 +259,7 @@ export default function HomeScreen() {
           </View>
         ) : (
           <FlatList
-            data={data.slice(0, 5)}
+            data={getSortedData().slice(0, 5)}
             scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => handleItemPress(item)}>
@@ -338,6 +440,30 @@ const styles = StyleSheet.create({
   },
   recentSection: {
     margin: 20,
+  },
+  sortingContainer: {
+    marginBottom: 16,
+  },
+  sortLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  sortButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  sortButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+    flex: 1,
+    alignItems: 'center',
+  },
+  sortButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   emptyState: {
     padding: 40,
