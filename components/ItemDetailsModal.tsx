@@ -228,8 +228,11 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
             </View>
             
             {showConfirmDelete ? (
-              <View style={styles.confirmContainer}>
-                <Text style={styles.confirmText}>
+              <View style={[styles.confirmContainer, { 
+                backgroundColor: `${colors.warning}15`,
+                borderColor: `${colors.warning}40`,
+              }]}>
+                <Text style={[styles.confirmText, { color: colors.text }]}>
                   Are you sure you want to delete "{item.name}"?
                 </Text>
                 <View style={styles.buttonContainer}>
@@ -460,8 +463,9 @@ const styles = StyleSheet.create({
     elevation: 6,
   },
   logAgainButtonText: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
     color: 'white',
+    textAlign: 'center',
   },
 });
