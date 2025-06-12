@@ -59,11 +59,20 @@ export default function HomeScreen() {
     fetchData();
   };
 
-  // Helper function to get points color
+  // Helper function to get points color with smooth transition
   const getPointsColor = () => {
-    if (userPoints < 0) return "#eb0e0e"; // Red for negative
-    if (userPoints === 0) return "#f97316"; // Orange for zero
-    return "#7c3aed"; // Purple for positive
+    if (userPoints <= 0) return "#dc2626"; // Red for 0 and negative
+    if (userPoints >= 20) return "#16a34a"; // Green for 20 and above
+    
+    // Smooth transition from red (0) to green (20)
+    const ratio = userPoints / 20; // 0 to 1
+    
+    // RGB values for red (220, 38, 38) and green (22, 163, 74)
+    const red = Math.round(220 - (220 - 22) * ratio);
+    const green = Math.round(38 + (163 - 38) * ratio);
+    const blue = Math.round(38 + (74 - 38) * ratio);
+    
+    return `rgb(${red}, ${green}, ${blue})`;
   };
 
   // Helper function to sort data
