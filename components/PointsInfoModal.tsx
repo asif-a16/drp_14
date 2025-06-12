@@ -37,7 +37,7 @@ const slides = [
   },
   {
     title: "Streak Maintenance",
-    content: "Keeping your points non-negative will increase your streak!",
+    content: "Keep your points positive throughout the day! Your streak will increase at the end of each day with positive points, or end if you finish with zero or negative points.",
     icon: "🔥",
     color: "#8b5cf6"
   }

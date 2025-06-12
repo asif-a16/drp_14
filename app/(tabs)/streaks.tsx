@@ -1,22 +1,47 @@
-import { useEffect, useState } from "react";
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useState } from "react";
 import {
   ScrollView,
   StyleSheet,
   Text,
   View
 } from "react-native";
+import BadgeCollection from "../../components/BadgeCollection";
+import PointsChart from "../../components/PointsChart";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getUserStreak } from "../../lib/supabase";
+import { calculateStreakFromPastPoints, getCurrentDayPoints, getPastPoints, PastPointsData } from "../../lib/supabase";
 
 export default function StreaksScreen() {
   const { colors } = useTheme();
   const [userStreak, setUserStreak] = useState<number>(0);
+  const [maxStreak, setMaxStreak] = useState<number>(0);
+  const [streakWarning, setStreakWarning] = useState<boolean>(false);
+  const [pastPoints, setPastPoints] = useState<PastPointsData[]>([]);
+  const [currentDayPoints, setCurrentDayPoints] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
 
   const fetchStreakData = async () => {
     try {
-      const streak = await getUserStreak();
-      setUserStreak(streak);
+      // Fetch all streak data and past points
+      const [streakData, pointsData] = await Promise.all([
+        calculateStreakFromPastPoints(),
+        getPastPoints()
+      ]);
+      
+      setUserStreak(streakData.currentStreak);
+      setMaxStreak(streakData.maxStreak);
+      setStreakWarning(streakData.streakWarning);
+      setPastPoints(pointsData);
+
+      // Try to get current day points separately to avoid blocking other data
+      try {
+        const currentPoints = await getCurrentDayPoints();
+        setCurrentDayPoints(currentPoints);
+      } catch (currentPointsError) {
+        console.error("Error fetching current day points:", currentPointsError);
+        setCurrentDayPoints(undefined); // Set to undefined if it fails
+      }
+      
     } catch (error) {
       console.error("Error fetching streak data:", error);
     } finally {
@@ -24,12 +49,56 @@ export default function StreaksScreen() {
     }
   };
 
+  // Helper function to get streak message based on current day points
+  const getStreakMessage = () => {
+    if (currentDayPoints === undefined) return "Keep up the great work! Every day counts.";
+    
+    if (currentDayPoints > 0) {
+      return `Great job! Your streak will increase to ${userStreak + 1} day${userStreak + 1 !== 1 ? 's' : ''} at the end of today.`;
+    } else if (currentDayPoints < 0) {
+      return userStreak > 0 
+        ? `Your ${userStreak}-day streak will end today due to negative points. Log some healthy foods to save it!`
+        : "Log some healthy foods to start building your streak!";
+    } else {
+      return userStreak > 0
+        ? `Your ${userStreak}-day streak will end today if you don't log any food. Start tracking to keep it going!`
+        : "Log some healthy foods to start your streak today!";
+    }
+  };
+
+  // Helper function to get warning message
+  const getWarningMessage = () => {
+    if (currentDayPoints === undefined) return "Log some healthy food today to keep your streak going.";
+    
+    if (currentDayPoints < 0) {
+      return `Your ${userStreak}-day streak will end today! Log some healthy food to get back to positive points.`;
+    } else {
+      return `Your ${userStreak}-day streak will end today if you don't log any food!`;
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchStreakData();
+    }, [])
+  );
+
   useEffect(() => {
     fetchStreakData();
   }, []);
 
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
+      {/* Streak Warning */}
+      {streakWarning && (
+        <View style={[styles.warningCard, { backgroundColor: colors.warning + '20', borderColor: colors.warning }]}>
+          <Text style={styles.warningEmoji}>⚠️</Text>
+          <Text style={[styles.warningText, { color: colors.warning }]}>
+            {getWarningMessage()}
+          </Text>
+        </View>
+      )}
+
       {/* Main Streak Card */}
       <View style={[
         styles.mainCard, 
@@ -46,9 +115,23 @@ export default function StreaksScreen() {
         <Text style={[styles.streakNumber, { color: colors.warning }]}>{userStreak}</Text>
         <Text style={[styles.streakLabel, { color: colors.text }]}>Day{userStreak !== 1 ? 's' : ''} Streak</Text>
         <Text style={[styles.streakDescription, { color: colors.textSecondary }]}>
-          Keep up the great work! Every day counts.
+          {getStreakMessage()}
         </Text>
+        {maxStreak > userStreak && (
+          <Text style={[styles.maxStreakText, { color: colors.textSecondary }]}>
+            Best streak: {maxStreak} days
+          </Text>
+        )}
       </View>
+
+      {/* Points Chart */}
+      <PointsChart data={pastPoints} currentDayPoints={currentDayPoints} />
+
+      {/* Badge Collection */}
+      <BadgeCollection 
+        currentStreak={userStreak}
+        maxStreak={maxStreak}
+      />
 
       {/* Streak Information */}
       <View style={styles.infoSection}>
@@ -147,5 +230,28 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 22,
     fontWeight: "500",
+  },
+  warningCard: {
+    margin: 20,
+    marginBottom: 10,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 2,
+    alignItems: "center",
+  },
+  warningEmoji: {
+    fontSize: 32,
+    marginBottom: 8,
+  },
+  warningText: {
+    fontSize: 16,
+    fontWeight: "600",
+    textAlign: "center",
+    lineHeight: 22,
+  },
+  maxStreakText: {
+    fontSize: 14,
+    marginTop: 8,
+    fontStyle: "italic",
   },
 });
