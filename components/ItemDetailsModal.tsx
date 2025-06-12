@@ -7,7 +7,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { deleteIntake, IntakeItem, updateIntake } from '../lib/supabase';
+import { useTheme } from '../contexts/ThemeContext';
+import { deleteIntake, IntakeItem, registerIntake, updateIntake } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface ItemDetailsModalProps {
@@ -18,6 +19,7 @@ interface ItemDetailsModalProps {
 }
 
 export default function ItemDetailsModal({ visible, item, onClose, onDelete }: ItemDetailsModalProps) {
+  const { colors } = useTheme();
   const [loading, setLoading] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState('');
@@ -94,6 +96,33 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
     }
   };
 
+  const handleLogAgain = async () => {
+    if (!item) return;
+
+    setError('');
+    setLoading(true);
+    
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      await registerIntake({
+        name: item.name,
+        points: item.points,
+        date: today,
+      });
+      showPopup('Food logged again successfully!', 'success');
+      setTimeout(() => {
+        hidePopup();
+        onDelete(); // This will trigger a refresh of the data
+        handleClose();
+      }, 1500);
+    } catch (error) {
+      console.error('Error logging food again:', error);
+      showPopup('Failed to log food again. Please try again.', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleDelete = () => {
     setShowConfirmDelete(true);
   };
@@ -142,39 +171,57 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
         animationType="fade"
         onRequestClose={handleClose}
       >
-        <View style={styles.overlay}>
-          <View style={styles.modal}>
-            <Text style={styles.title}>Food Details</Text>
+        <View style={[styles.overlay, { backgroundColor: `${colors.primary}33` }]}>
+          <View style={[styles.modal, { 
+            backgroundColor: colors.background,
+            shadowColor: colors.primary,
+          }]}>
+            <Text style={[styles.title, { color: colors.text }]}>Food Details</Text>
             
-            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+            {error ? <Text style={[styles.errorText, { 
+              color: colors.warning,
+              backgroundColor: `${colors.warning}15`,
+              borderColor: `${colors.warning}40`,
+            }]}>{error}</Text> : null}
             
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Name</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Name</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { 
+                  borderColor: colors.primaryLight,
+                  backgroundColor: colors.cardBackground,
+                  color: colors.text,
+                }]}
                 value={name}
                 onChangeText={setName}
                 placeholder="Enter food name"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={colors.textSecondary}
               />
             </View>
             
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Points</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Points</Text>
               <TextInput
-                style={styles.input}
+                style={[styles.input, { 
+                  borderColor: colors.primaryLight,
+                  backgroundColor: colors.cardBackground,
+                  color: colors.text,
+                }]}
                 value={points}
                 onChangeText={setPoints}
                 placeholder="Enter points"
-                placeholderTextColor="#9ca3af"
+                placeholderTextColor={colors.textSecondary}
                 keyboardType="numeric"
               />
             </View>
             
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>Date</Text>
-              <View style={styles.dateInput}>
-                <Text style={styles.dateText}>
+              <Text style={[styles.label, { color: colors.text }]}>Date</Text>
+              <View style={[styles.dateInput, { 
+                borderColor: colors.primaryLight,
+                backgroundColor: colors.primaryLight,
+              }]}>
+                <Text style={[styles.dateText, { color: colors.textSecondary }]}>
                   {item.date ? new Date(item.date).toLocaleDateString() : 'N/A'}
                 </Text>
               </View>
@@ -207,15 +254,18 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
             ) : (
               <View style={styles.buttonContainer}>
                 <TouchableOpacity
-                  style={[styles.button, styles.closeButton]}
+                  style={[styles.button, styles.closeButton, { backgroundColor: colors.primaryLight }]}
                   onPress={handleClose}
                 >
-                  <Text style={styles.closeButtonText}>Close</Text>
+                  <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>Close</Text>
                 </TouchableOpacity>
                 
                 {hasChanges ? (
                   <TouchableOpacity
-                    style={[styles.button, styles.saveButton]}
+                    style={[styles.button, styles.saveButton, { 
+                      backgroundColor: colors.success,
+                      shadowColor: colors.success,
+                    }]}
                     onPress={handleSave}
                     disabled={loading}
                   >
@@ -224,12 +274,30 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
                     </Text>
                   </TouchableOpacity>
                 ) : (
-                  <TouchableOpacity
-                    style={[styles.button, styles.deleteButton]}
-                    onPress={handleDelete}
-                  >
-                    <Text style={styles.deleteButtonText}>Delete</Text>
-                  </TouchableOpacity>
+                  <>
+                    <TouchableOpacity
+                      style={[styles.button, styles.logAgainButton, { 
+                        backgroundColor: colors.primary,
+                        shadowColor: colors.primary,
+                      }]}
+                      onPress={handleLogAgain}
+                      disabled={loading}
+                    >
+                      <Text style={styles.logAgainButtonText}>
+                        {loading ? 'Logging...' : 'Log Again'}
+                      </Text>
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity
+                      style={[styles.button, styles.deleteButton, { 
+                        backgroundColor: colors.warning,
+                        shadowColor: colors.warning,
+                      }]}
+                      onPress={handleDelete}
+                    >
+                      <Text style={styles.deleteButtonText}>Delete</Text>
+                    </TouchableOpacity>
+                  </>
                 )}
               </View>
             )}
@@ -379,6 +447,19 @@ const styles = StyleSheet.create({
     color: 'white',
   },
   saveButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+  },
+  logAgainButton: {
+    backgroundColor: '#7c3aed',
+    shadowColor: '#7c3aed',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  logAgainButtonText: {
     fontSize: 16,
     fontWeight: '600',
     color: 'white',
