@@ -28,6 +28,12 @@ type UserPoints = {
   points: number;
 };
 
+type FoodItem = {
+  id: string;
+  food_name: string;
+  cost: number;
+};
+
 async function registerIntake(intakeData: IntakeData): Promise<void> {
   const {
     data: { user },
@@ -141,6 +147,79 @@ async function updateIntake(id: string, updateData: Partial<IntakeData>): Promis
   if (error) throw error;
 }
 
-export { deleteIntake, getAllIntakes, getUserPoints, getUserStreak, registerIntake, supabase, updateIntake };
-export type { IntakeData, IntakeItem, UserPoints };
+async function searchFoodItems(query: string): Promise<FoodItem[]> {
+  console.log('Searching for food items with query:', query);
+  
+  try {
+    const { data, error } = await supabase
+      .from('food_items')
+      .select('*')
+      .ilike('food_name', `%${query}%`)
+      .order('food_name')
+      .limit(10);
+
+    console.log('Search results:', { data, error, query });
+
+    if (error) {
+      console.error('Supabase error details:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      });
+      throw error;
+    }
+
+    const mappedData = (data || []).map((item: any) => ({
+      id: item.id,
+      food_name: item.food_name,
+      cost: item.cost,
+    }));
+
+    console.log('Mapped search results:', mappedData);
+    return mappedData;
+  } catch (err) {
+    console.error('Error in searchFoodItems:', err);
+    throw err;
+  }
+}
+
+async function getAllFoodItems(): Promise<FoodItem[]> {
+  console.log('Getting all food items for debugging...');
+  
+  try {
+    const { data, error } = await supabase
+      .from('food_items')
+      .select('*')
+      .order('food_name')
+      .limit(20);
+
+    console.log('All food items results:', { data, error });
+
+    if (error) {
+      console.error('Supabase error details:', {
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+        code: error.code
+      });
+      throw error;
+    }
+
+    const mappedData = (data || []).map((item: any) => ({
+      id: item.id,
+      food_name: item.food_name,
+      cost: item.cost,
+    }));
+
+    console.log('All food items mapped:', mappedData);
+    return mappedData;
+  } catch (err) {
+    console.error('Error in getAllFoodItems:', err);
+    throw err;
+  }
+}
+
+export { deleteIntake, getAllFoodItems, getAllIntakes, getUserPoints, getUserStreak, registerIntake, searchFoodItems, supabase, updateIntake };
+export type { FoodItem, IntakeData, IntakeItem, UserPoints };
 

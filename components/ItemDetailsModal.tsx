@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { deleteIntake, IntakeItem, registerIntake, updateIntake } from '../lib/supabase';
+import { deleteIntake, IntakeItem, registerIntake } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface ItemDetailsModalProps {
@@ -23,9 +23,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
   const [loading, setLoading] = useState(false);
   const [showConfirmDelete, setShowConfirmDelete] = useState(false);
   const [error, setError] = useState('');
-  const [name, setName] = useState('');
-  const [points, setPoints] = useState('');
-  const [hasChanges, setHasChanges] = useState(false);
   const [popup, setPopup] = useState<{
     visible: boolean;
     message: string;
@@ -41,59 +38,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
 
   const hidePopup = () => {
     setPopup({ ...popup, visible: false });
-  };
-
-  useEffect(() => {
-    if (item) {
-      setName(item.name);
-      setPoints(item.points.toString());
-      setHasChanges(false);
-    }
-  }, [item]);
-
-  useEffect(() => {
-    if (item) {
-      const nameChanged = name !== item.name;
-      const pointsChanged = points !== item.points.toString();
-      setHasChanges(nameChanged || pointsChanged);
-    }
-  }, [name, points, item]);
-
-  const handleSave = async () => {
-    if (!item) return;
-
-    setError('');
-    
-    if (!name.trim() || !points.trim()) {
-      setError('Please fill in all fields');
-      return;
-    }
-
-    const pointNumber = parseInt(points);
-    if (isNaN(pointNumber) || pointNumber <= 0) {
-      setError('Please enter a valid point amount');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await updateIntake(item.id, {
-        name: name.trim(),
-        points: pointNumber,
-        date: item.date, // Keep original date
-      });
-      showPopup('Item updated successfully!', 'success');
-      setTimeout(() => {
-        hidePopup();
-        onDelete(); // This will trigger a refresh of the data
-        handleClose();
-      }, 1500);
-    } catch (error) {
-      console.error('Error updating item:', error);
-      showPopup('Failed to update item. Please try again.', 'error');
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleLogAgain = async () => {
@@ -153,11 +97,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
     setShowConfirmDelete(false);
     setError('');
     hidePopup();
-    if (item) {
-      setName(item.name);
-      setPoints(item.points.toString());
-      setHasChanges(false);
-    }
     onClose();
   };
 
@@ -186,33 +125,26 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
             
             <View style={styles.inputContainer}>
               <Text style={[styles.label, { color: colors.text }]}>Name</Text>
-              <TextInput
-                style={[styles.input, { 
-                  borderColor: colors.primaryLight,
-                  backgroundColor: colors.cardBackground,
-                  color: colors.text,
-                }]}
-                value={name}
-                onChangeText={setName}
-                placeholder="Enter food name"
-                placeholderTextColor={colors.textSecondary}
-              />
+              <View style={[styles.dateInput, { 
+                borderColor: colors.primaryLight,
+                backgroundColor: colors.primaryLight,
+              }]}>
+                <Text style={[styles.dateText, { color: colors.textSecondary }]}>
+                  {item.name}
+                </Text>
+              </View>
             </View>
-            
+
             <View style={styles.inputContainer}>
               <Text style={[styles.label, { color: colors.text }]}>Points</Text>
-              <TextInput
-                style={[styles.input, { 
-                  borderColor: colors.primaryLight,
-                  backgroundColor: colors.cardBackground,
-                  color: colors.text,
-                }]}
-                value={points}
-                onChangeText={setPoints}
-                placeholder="Enter points"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="numeric"
-              />
+              <View style={[styles.dateInput, { 
+                borderColor: colors.primaryLight,
+                backgroundColor: colors.primaryLight,
+              }]}>
+                <Text style={[styles.dateText, { color: colors.textSecondary }]}>
+                  {item.points} points
+                </Text>
+              </View>
             </View>
             
             <View style={styles.inputContainer}>
@@ -263,45 +195,28 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
                   <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>Close</Text>
                 </TouchableOpacity>
                 
-                {hasChanges ? (
-                  <TouchableOpacity
-                    style={[styles.button, styles.saveButton, { 
-                      backgroundColor: colors.success,
-                      shadowColor: colors.success,
-                    }]}
-                    onPress={handleSave}
-                    disabled={loading}
-                  >
-                    <Text style={styles.saveButtonText}>
-                      {loading ? 'Saving...' : 'Save'}
-                    </Text>
-                  </TouchableOpacity>
-                ) : (
-                  <>
-                    <TouchableOpacity
-                      style={[styles.button, styles.logAgainButton, { 
-                        backgroundColor: colors.primary,
-                        shadowColor: colors.primary,
-                      }]}
-                      onPress={handleLogAgain}
-                      disabled={loading}
-                    >
-                      <Text style={styles.logAgainButtonText}>
-                        {loading ? 'Logging...' : 'Log Again'}
-                      </Text>
-                    </TouchableOpacity>
-                    
-                    <TouchableOpacity
-                      style={[styles.button, styles.deleteButton, { 
-                        backgroundColor: colors.warning,
-                        shadowColor: colors.warning,
-                      }]}
-                      onPress={handleDelete}
-                    >
-                      <Text style={styles.deleteButtonText}>Delete</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
+                <TouchableOpacity
+                  style={[styles.button, styles.logAgainButton, { 
+                    backgroundColor: colors.primary,
+                    shadowColor: colors.primary,
+                  }]}
+                  onPress={handleLogAgain}
+                  disabled={loading}
+                >
+                  <Text style={styles.logAgainButtonText}>
+                    {loading ? 'Logging...' : 'Log Again'}
+                  </Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[styles.button, styles.deleteButton, { 
+                    backgroundColor: colors.warning,
+                    shadowColor: colors.warning,
+                  }]}
+                  onPress={handleDelete}
+                >
+                  <Text style={styles.deleteButtonText}>Delete</Text>
+                </TouchableOpacity>
               </View>
             )}
           </View>

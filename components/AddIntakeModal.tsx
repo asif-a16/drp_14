@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+    ActivityIndicator,
+    FlatList,
     Modal,
     StyleSheet,
     Text,
@@ -8,7 +10,7 @@ import {
     View,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { registerIntake } from '../lib/supabase';
+import { FoodItem, getAllFoodItems, registerIntake, searchFoodItems } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface AddIntakeModalProps {
@@ -19,9 +21,11 @@ interface AddIntakeModalProps {
 
 export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntakeModalProps) {
   const { colors } = useTheme();
-  const [name, setName] = useState('');
-  const [points, setPoints] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [foodItems, setFoodItems] = useState<FoodItem[]>([]);
+  const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState('');
   const [popup, setPopup] = useState<{
     visible: boolean;
@@ -40,30 +44,74 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
     setPopup({ ...popup, visible: false });
   };
 
+  // Search for food items when query changes
+  useEffect(() => {
+    const searchFoods = async () => {
+      if (searchQuery.trim().length < 1) {
+        setFoodItems([]);
+        return;
+      }
+
+      setSearchLoading(true);
+      try {
+        const results = await searchFoodItems(searchQuery.trim());
+        setFoodItems(results);
+      } catch (error) {
+        console.error('Error searching food items:', error);
+        setFoodItems([]);
+      } finally {
+        setSearchLoading(false);
+      }
+    };
+
+    const timeoutId = setTimeout(searchFoods, 300); // Debounce search
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
+
+  const handleFoodSelect = (food: FoodItem) => {
+    setSelectedFood(food);
+    setSearchQuery(food.food_name);
+    setFoodItems([]);
+    setError('');
+  };
+
+  const clearSelection = () => {
+    setSelectedFood(null);
+    setSearchQuery('');
+    setError('');
+  };
+
+  const debugGetAllFoods = async () => {
+    try {
+      console.log('Debug: Fetching all food items...');
+      const allFoods = await getAllFoodItems();
+      console.log('Debug: All foods:', allFoods);
+      setFoodItems(allFoods);
+    } catch (error) {
+      console.error('Debug: Error fetching all foods:', error);
+      setError('Could not fetch food items');
+    }
+  };
+
   const handleSubmit = async () => {
     setError('');
     
-    if (!name.trim() || !points.trim()) {
-      setError('Please fill in all fields');
+    if (!selectedFood) {
+      setError('Please select a food item from the search results');
       return;
     }
 
-    const pointNumber = parseInt(points);
-    if (isNaN(pointNumber) || pointNumber <= 0) {
-      setError('Please enter a valid point amount');
-      return;
-    }
-
-    setLoading(true);
+    setSubmitLoading(true);
     try {
       await registerIntake({
-        name: name.trim(),
-        points: pointNumber,
+        name: selectedFood.food_name,
+        points: selectedFood.cost,
         date: new Date().toISOString(),
       });
       
-      setName('');
-      setPoints('');
+      setSearchQuery('');
+      setSelectedFood(null);
+      setFoodItems([]);
       setError('');
       showPopup('Food intake added successfully!', 'success');
       setTimeout(() => {
@@ -75,19 +123,18 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
       console.error('Error adding intake:', error);
       showPopup('Failed to add food intake. Please try again.', 'error');
     } finally {
-      setLoading(false);
+      setSubmitLoading(false);
     }
   };
 
   const handleClose = () => {
-    setName('');
-    setPoints('');
+    setSearchQuery('');
+    setSelectedFood(null);
+    setFoodItems([]);
     setError('');
     hidePopup();
     onClose();
-  };
-
-  return (
+  };  return (
     <>
       <Modal
         visible={visible}
@@ -98,7 +145,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
         <View style={[styles.overlay, { backgroundColor: `${colors.primary}20` }]}>
           <View style={[
             styles.modal, 
-            { 
+            {
               backgroundColor: colors.cardBackground,
               shadowColor: colors.primary,
               shadowOffset: { width: 0, height: 8 },
@@ -122,38 +169,94 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
               </Text>
             ) : null}
             
-            <Text style={[styles.label, { color: colors.text }]}>Food Name</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                { 
-                  borderColor: colors.primary + '30',
-                  backgroundColor: colors.background,
-                  color: colors.text,
-                }
-              ]}
-              value={name}
-              onChangeText={setName}
-              placeholder="Enter food name"
-              placeholderTextColor={colors.textSecondary}
-            />
-            
-            <Text style={[styles.label, { color: colors.text }]}>Points</Text>
-            <TextInput
-              style={[
-                styles.input, 
-                { 
-                  borderColor: colors.primary + '30',
-                  backgroundColor: colors.background,
-                  color: colors.text,
-                }
-              ]}
-              value={points}
-              onChangeText={setPoints}
-              placeholder="Enter points"
-              placeholderTextColor={colors.textSecondary}
-              keyboardType="numeric"
-            />
+            <Text style={[styles.label, { color: colors.text }]}>Search Food</Text>
+            <View style={styles.searchContainer}>
+              <TextInput
+                style={[
+                  styles.input, 
+                  { 
+                    borderColor: selectedFood ? colors.success + '50' : colors.primary + '30',
+                    backgroundColor: colors.background,
+                    color: colors.text,
+                  }
+                ]}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Type to search for food items..."
+                placeholderTextColor={colors.textSecondary}
+              />
+              {searchLoading && (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                </View>
+              )}
+            </View>
+
+            {/* Show All Foods button */}
+            <TouchableOpacity
+              style={[styles.debugButton, { backgroundColor: colors.primaryLight, marginBottom: 16 }]}
+              onPress={debugGetAllFoods}
+            >
+              <Text style={[styles.debugButtonText, { color: colors.primary }]}>
+                Show All Foods
+              </Text>
+            </TouchableOpacity>
+
+            {/* Selected Food Display */}
+            {selectedFood && (
+              <View style={[styles.selectedFoodContainer, { 
+                backgroundColor: colors.background,
+                borderColor: colors.success + '30',
+              }]}>
+                <View style={styles.selectedFoodInfo}>
+                  <Text style={[styles.selectedFoodName, { color: colors.text }]}>
+                    {selectedFood.food_name}
+                  </Text>
+                  <Text style={[styles.selectedFoodCost, { color: colors.success }]}>
+                    {selectedFood.cost} points
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.clearButton, { backgroundColor: colors.primaryLight }]}
+                  onPress={clearSelection}
+                >
+                  <Text style={[styles.clearButtonText, { color: colors.textSecondary }]}>✕</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Search Results */}
+            {foodItems.length > 0 && !selectedFood && (
+              <View style={[styles.resultsContainer, { backgroundColor: colors.background }]}>
+                <FlatList
+                  data={foodItems}
+                  keyExtractor={(item) => item.id}
+                  style={styles.resultsList}
+                  renderItem={({ item }) => (
+                    <TouchableOpacity
+                      style={[styles.resultItem, { borderBottomColor: colors.primaryLight }]}
+                      onPress={() => handleFoodSelect(item)}
+                    >
+                      <Text style={[styles.resultName, { color: colors.text }]}>
+                        {item.food_name}
+                      </Text>
+                      <Text style={[styles.resultCost, { color: colors.primary }]}>
+                        {item.cost} pts
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                />
+              </View>
+            )}
+
+            {/* No Results Message */}
+            {searchQuery.length >= 2 && foodItems.length === 0 && !searchLoading && !selectedFood && (
+              <View style={[styles.noResultsContainer, { backgroundColor: colors.background }]}>
+                <Text style={[styles.noResultsText, { color: colors.textSecondary }]}>
+                  No food items found for "{searchQuery}"
+                </Text>
+              </View>
+            )}
             
             <View style={styles.buttonContainer}>
               <TouchableOpacity
@@ -172,19 +275,22 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
                   styles.button, 
                   styles.submitButton,
                   { 
-                    backgroundColor: colors.primary,
+                    backgroundColor: selectedFood ? colors.primary : colors.primaryLight,
                     shadowColor: colors.primary,
                     shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.3,
+                    shadowOpacity: selectedFood ? 0.3 : 0.1,
                     shadowRadius: 8,
-                    elevation: 6,
+                    elevation: selectedFood ? 6 : 2,
                   }
                 ]}
                 onPress={handleSubmit}
-                disabled={loading}
+                disabled={submitLoading || !selectedFood}
               >
-                <Text style={styles.submitButtonText}>
-                  {loading ? 'Adding...' : 'Add'}
+                <Text style={[
+                  styles.submitButtonText,
+                  { color: selectedFood ? 'white' : colors.textSecondary }
+                ]}>
+                  {submitLoading ? 'Adding...' : 'Add'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -214,6 +320,7 @@ const styles = StyleSheet.create({
     padding: 32,
     width: '90%',
     maxWidth: 400,
+    maxHeight: '80%',
   },
   title: {
     fontSize: 28,
@@ -227,12 +334,97 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 16,
   },
+  searchContainer: {
+    position: 'relative',
+  },
   input: {
     borderWidth: 2,
     borderRadius: 16,
     padding: 16,
     fontSize: 16,
     marginBottom: 8,
+  },
+  loadingContainer: {
+    position: 'absolute',
+    right: 16,
+    top: 16,
+  },
+  selectedFoodContainer: {
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  selectedFoodInfo: {
+    flex: 1,
+  },
+  selectedFoodName: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  selectedFoodCost: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  clearButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 12,
+  },
+  clearButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  resultsContainer: {
+    borderRadius: 12,
+    marginBottom: 16,
+    maxHeight: 200,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  resultsList: {
+    borderRadius: 12,
+  },
+  resultItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+  },
+  resultName: {
+    fontSize: 16,
+    flex: 1,
+  },
+  resultCost: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  noResultsContainer: {
+    padding: 20,
+    borderRadius: 12,
+    marginBottom: 16,
+    alignItems: 'center',
+  },
+  noResultsText: {
+    fontSize: 14,
+    fontStyle: 'italic',
+  },
+  debugButton: {
+    padding: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  debugButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   buttonContainer: {
     flexDirection: 'row',
@@ -259,7 +451,6 @@ const styles = StyleSheet.create({
   submitButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: 'white',
   },
   errorText: {
     fontSize: 14,
