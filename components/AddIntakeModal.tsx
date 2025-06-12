@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import {
-    ActivityIndicator,
-    FlatList,
-    Modal,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
 import { FoodItem, getAllFoodItems, registerIntake, searchFoodItems } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
+
+interface CartItem extends FoodItem {
+  quantity: number;
+}
 
 interface AddIntakeModalProps {
   visible: boolean;
@@ -23,7 +27,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
   const { colors } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [foodItems, setFoodItems] = useState<FoodItem[]>([]);
-  const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
+  const [totalItemsToAdd, setTotalItemsToAdd] = useState<CartItem[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState('');
@@ -69,16 +73,40 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
   }, [searchQuery]);
 
   const handleFoodSelect = (food: FoodItem) => {
-    setSelectedFood(food);
-    setSearchQuery(food.food_name);
+    const existingItemIndex = totalItemsToAdd.findIndex(item => item.id === food.id);
+    
+    if (existingItemIndex >= 0) {
+      // Increment quantity if item already in totalItemsToAdd
+      const updatedTotalItemsToAdd = [...totalItemsToAdd];
+      updatedTotalItemsToAdd[existingItemIndex].quantity += 1;
+      setTotalItemsToAdd(updatedTotalItemsToAdd);
+    } else {
+      // Add new item to totalItemsToAdd
+      setTotalItemsToAdd(prev => [...prev, { ...food, quantity: 1 }]);
+    }
+    
+    setSearchQuery('');
     setFoodItems([]);
     setError('');
   };
 
-  const clearSelection = () => {
-    setSelectedFood(null);
-    setSearchQuery('');
-    setError('');
+  const removeFromTotalItemsToAdd = (id: string) => {
+    setTotalItemsToAdd(prev => prev.filter(item => item.id !== id));
+  };
+
+  const updateTotalItemsToAddQuantity = (id: string, newQuantity: number) => {
+    if (newQuantity <= 0) {
+      removeFromTotalItemsToAdd(id);
+      return;
+    }
+    
+    setTotalItemsToAdd(prev => prev.map(item => 
+      item.id === id ? { ...item, quantity: newQuantity } : item
+    ));
+  };
+
+  const getTotalPoints = () => {
+    return totalItemsToAdd.reduce((total, item) => total + (item.cost * item.quantity), 0);
   };
 
   const debugGetAllFoods = async () => {
@@ -96,24 +124,30 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
   const handleSubmit = async () => {
     setError('');
     
-    if (!selectedFood) {
-      setError('Please select a food item from the search results');
+    if (totalItemsToAdd.length === 0) {
+      setError('Please add at least one food item to your items to add');
       return;
     }
 
     setSubmitLoading(true);
     try {
-      await registerIntake({
-        name: selectedFood.food_name,
-        points: selectedFood.cost,
-        date: new Date().toISOString(),
-      });
+      // Register each totalItemsToAdd item with its quantity
+      for (const item of totalItemsToAdd) {
+        for (let i = 0; i < item.quantity; i++) {
+          await registerIntake({
+            name: item.food_name,
+            points: item.cost,
+            date: new Date().toISOString(),
+          });
+        }
+      }
       
       setSearchQuery('');
-      setSelectedFood(null);
+      setTotalItemsToAdd([]);
       setFoodItems([]);
       setError('');
-      showPopup('Food intake added successfully!', 'success');
+      const itemCount = totalItemsToAdd.reduce((sum, item) => sum + item.quantity, 0);
+      showPopup(`${itemCount} food item${itemCount > 1 ? 's' : ''} added successfully!`, 'success');
       setTimeout(() => {
         hidePopup();
         onSuccess();
@@ -129,12 +163,14 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
 
   const handleClose = () => {
     setSearchQuery('');
-    setSelectedFood(null);
+    setTotalItemsToAdd([]);
     setFoodItems([]);
     setError('');
     hidePopup();
     onClose();
-  };  return (
+  };
+
+  return (
     <>
       <Modal
         visible={visible}
@@ -175,7 +211,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
                 style={[
                   styles.input, 
                   { 
-                    borderColor: selectedFood ? colors.success + '50' : colors.primary + '30',
+                    borderColor: colors.primary + '30',
                     backgroundColor: colors.background,
                     color: colors.text,
                   }
@@ -202,31 +238,68 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
               </Text>
             </TouchableOpacity>
 
-            {/* Selected Food Display */}
-            {selectedFood && (
-              <View style={[styles.selectedFoodContainer, { 
+            {/* Items to Add Display */}
+            {totalItemsToAdd.length > 0 && (
+              <View style={[styles.totalItemsToAddContainer, { 
                 backgroundColor: colors.background,
                 borderColor: colors.success + '30',
-              }]}>
-                <View style={styles.selectedFoodInfo}>
-                  <Text style={[styles.selectedFoodName, { color: colors.text }]}>
-                    {selectedFood.food_name}
-                  </Text>
-                  <Text style={[styles.selectedFoodCost, { color: colors.success }]}>
-                    {selectedFood.cost} points
+              }]}
+              >
+                <Text style={[styles.totalItemsToAddTitle, { color: colors.text }]}>
+                  Items to Add ({totalItemsToAdd.length} item{totalItemsToAdd.length > 1 ? 's' : ''})
+                </Text>
+                <FlatList
+                  data={totalItemsToAdd}
+                  keyExtractor={(item) => item.id}
+                  style={styles.totalItemsToAddList}
+                  renderItem={({ item }) => (
+                    <View style={[styles.totalItemsToAddItem, { borderBottomColor: colors.primaryLight }]}
+                    >
+                      <View style={styles.totalItemsToAddItemInfo}>
+                        <Text style={[styles.totalItemsToAddItemName, { color: colors.text }]}>
+                          {item.food_name}
+                        </Text>
+                        <Text style={[styles.totalItemsToAddItemCost, { color: colors.primary }]}>
+                          {item.cost} pts each
+                        </Text>
+                      </View>
+                      <View style={styles.quantityControls}>
+                        <TouchableOpacity
+                          style={[styles.quantityButton, { backgroundColor: colors.primary + '20' }]}
+                          onPress={() => updateTotalItemsToAddQuantity(item.id, item.quantity - 1)}
+                        >
+                          <Text style={[styles.quantityButtonText, { color: colors.primary }]}>-</Text>
+                        </TouchableOpacity>
+                        <Text style={[styles.quantityText, { color: colors.text }]}>
+                          {item.quantity}
+                        </Text>
+                        <TouchableOpacity
+                          style={[styles.quantityButton, { backgroundColor: colors.primary + '20' }]}
+                          onPress={() => updateTotalItemsToAddQuantity(item.id, item.quantity + 1)}
+                        >
+                          <Text style={[styles.quantityButtonText, { color: colors.primary }]}>+</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.removeButton, { backgroundColor: colors.warning + '20' }]}
+                          onPress={() => removeFromTotalItemsToAdd(item.id)}
+                        >
+                          <Text style={[styles.removeButtonText, { color: colors.warning }]}>✕</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  )}
+                />
+                <View style={[styles.totalItemsToAddTotal, { borderTopColor: colors.primaryLight }]}
+                >
+                  <Text style={[styles.totalItemsToAddTotalText, { color: colors.text }]}>
+                    Total: {getTotalPoints()} points
                   </Text>
                 </View>
-                <TouchableOpacity
-                  style={[styles.clearButton, { backgroundColor: colors.primaryLight }]}
-                  onPress={clearSelection}
-                >
-                  <Text style={[styles.clearButtonText, { color: colors.textSecondary }]}>✕</Text>
-                </TouchableOpacity>
               </View>
             )}
 
             {/* Search Results */}
-            {foodItems.length > 0 && !selectedFood && (
+            {foodItems.length > 0 && (
               <View style={[styles.resultsContainer, { backgroundColor: colors.background }]}>
                 <FlatList
                   data={foodItems}
@@ -250,7 +323,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
             )}
 
             {/* No Results Message */}
-            {searchQuery.length >= 2 && foodItems.length === 0 && !searchLoading && !selectedFood && (
+            {searchQuery.length >= 2 && foodItems.length === 0 && !searchLoading && (
               <View style={[styles.noResultsContainer, { backgroundColor: colors.background }]}>
                 <Text style={[styles.noResultsText, { color: colors.textSecondary }]}>
                   No food items found for "{searchQuery}"
@@ -275,22 +348,22 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
                   styles.button, 
                   styles.submitButton,
                   { 
-                    backgroundColor: selectedFood ? colors.primary : colors.primaryLight,
+                    backgroundColor: totalItemsToAdd.length > 0 ? colors.primary : colors.primaryLight,
                     shadowColor: colors.primary,
                     shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: selectedFood ? 0.3 : 0.1,
+                    shadowOpacity: totalItemsToAdd.length > 0 ? 0.3 : 0.1,
                     shadowRadius: 8,
-                    elevation: selectedFood ? 6 : 2,
+                    elevation: totalItemsToAdd.length > 0 ? 6 : 2,
                   }
                 ]}
                 onPress={handleSubmit}
-                disabled={submitLoading || !selectedFood}
+                disabled={submitLoading || totalItemsToAdd.length === 0}
               >
                 <Text style={[
                   styles.submitButtonText,
-                  { color: selectedFood ? 'white' : colors.textSecondary }
+                  { color: totalItemsToAdd.length > 0 ? 'white' : colors.textSecondary }
                 ]}>
-                  {submitLoading ? 'Adding...' : 'Add'}
+                  {submitLoading ? 'Adding...' : `Add ${totalItemsToAdd.length > 0 ? `(${totalItemsToAdd.reduce((sum, item) => sum + item.quantity, 0)})` : ''}`}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -320,7 +393,7 @@ const styles = StyleSheet.create({
     padding: 32,
     width: '90%',
     maxWidth: 400,
-    maxHeight: '80%',
+    maxHeight: '85%',
   },
   title: {
     fontSize: 28,
@@ -385,7 +458,7 @@ const styles = StyleSheet.create({
   resultsContainer: {
     borderRadius: 12,
     marginBottom: 16,
-    maxHeight: 200,
+    maxHeight: 180,
     borderWidth: 1,
     borderColor: '#e5e7eb',
   },
@@ -459,5 +532,84 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
+  },
+  totalItemsToAddContainer: {
+    borderWidth: 2,
+    borderRadius: 12,
+    marginBottom: 16,
+    maxHeight: 180,
+  },
+  totalItemsToAddTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    padding: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e5e7eb',
+  },
+  totalItemsToAddList: {
+    maxHeight: 100,
+  },
+  totalItemsToAddItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 12,
+    borderBottomWidth: 1,
+  },
+  totalItemsToAddItemInfo: {
+    flex: 1,
+  },
+  totalItemsToAddItemName: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  totalItemsToAddItemCost: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  totalItemsToAddTotal: {
+    padding: 12,
+    borderTopWidth: 1,
+    alignItems: 'center',
+  },
+  totalItemsToAddTotalText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  quantityControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    minWidth: 120,
+  },
+  quantityButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  quantityButtonText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  quantityText: {
+    fontSize: 14,
+    fontWeight: '600',
+    minWidth: 20,
+    textAlign: 'center',
+  },
+  removeButton: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 4,
+  },
+  removeButtonText: {
+    fontSize: 12,
+    fontWeight: 'bold',
   },
 });
