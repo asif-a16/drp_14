@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View
 } from "react-native";
@@ -24,6 +25,7 @@ export default function HomeScreen() {
   const [selectedItem, setSelectedItem] = useState<IntakeItem | null>(null);
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'points'>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const fetchData = async () => {
     try {
@@ -86,6 +88,17 @@ export default function HomeScreen() {
       default:
         return sortedData;
     }
+  };
+
+  // Helper function to filter and sort data
+  const getFilteredAndSortedData = () => {
+    const sortedData = getSortedData();
+    if (!searchQuery.trim()) {
+      return sortedData;
+    }
+    return sortedData.filter(item => 
+      item.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
   };
 
   // Handle sort button press - toggle direction if same sort, or change sort and reset direction
@@ -179,6 +192,26 @@ export default function HomeScreen() {
       <View style={styles.recentSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Foods</Text>
         
+        {/* Search Input */}
+        {data.length > 0 && (
+          <View style={styles.searchContainer}>
+            <TextInput
+              style={[
+                styles.searchInput,
+                {
+                  backgroundColor: colors.cardBackground,
+                  borderColor: colors.primary + '30',
+                  color: colors.text,
+                }
+              ]}
+              placeholder="Search foods by name..."
+              placeholderTextColor={colors.textSecondary}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
+          </View>
+        )}
+        
         {/* Sorting Controls */}
         {data.length > 0 && (
           <View style={styles.sortingContainer}>
@@ -259,7 +292,7 @@ export default function HomeScreen() {
           </View>
         ) : (
           <FlatList
-            data={getSortedData().slice(0, 5)}
+            data={getFilteredAndSortedData().slice(0, 5)}
             scrollEnabled={false}
             renderItem={({ item }) => (
               <TouchableOpacity onPress={() => handleItemPress(item)}>
@@ -440,6 +473,16 @@ const styles = StyleSheet.create({
   },
   recentSection: {
     margin: 20,
+  },
+  searchContainer: {
+    marginBottom: 16,
+  },
+  searchInput: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 16,
   },
   sortingContainer: {
     marginBottom: 16,
