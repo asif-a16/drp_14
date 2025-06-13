@@ -25,7 +25,7 @@ const slides = [
   },
   {
     title: "Point Allocation",
-    content: "Allocate points to the unhealthy food you are trying to limit",
+    content: "Allocate points to the foods you are trying to limit",
     icon: "🎯",
     color: "#f59e0b"
   },
@@ -36,8 +36,8 @@ const slides = [
     color: "#ef4444"
   },
   {
-    title: "Streak Maintenance",
-    content: "Keep your points positive throughout the day! Your streak will increase at the end of each day with positive points, or end if you finish with zero or negative points.",
+    title: "Streak Information",
+    content: "Streaks count consecutive days with positive points. Days with zero or negative points will end the current streak.",
     icon: "🔥",
     color: "#8b5cf6"
   }

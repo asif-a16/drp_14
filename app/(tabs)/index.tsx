@@ -58,7 +58,7 @@ export default function HomeScreen() {
     useCallback(() => {
       // Screen focused - start tracking
       screenStartTime.current = Date.now();
-      console.log('Home screen focused, started tracking time');
+      console.log('Home screen focused, started tracking');
       
       return () => {
         // Screen unfocused - end tracking
@@ -205,9 +205,9 @@ export default function HomeScreen() {
           }
         ]}>
           <Text style={styles.warningIcon}>⚠️</Text>
-          <Text style={styles.warningTitle}>Negative Points Alert!</Text>
+          <Text style={styles.warningTitle}>Negative Points Alert</Text>
           <Text style={styles.warningText}>
-            Your points have gone below zero. Consider logging some healthy foods to get back on track!
+            Your current points are below zero.
           </Text>
         </View>
       )}

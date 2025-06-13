@@ -20,25 +20,25 @@ export const onboardingPages: OnboardingPage[] = [
     features: [
       {
         icon: '📊',
-        title: 'Track Your Progress',
-        description: 'Monitor your daily nutrition with our point system'
+        title: 'Track Your Points',
+        description: 'Monitor your daily nutrition with our points system'
       },
       {
-        icon: '🎯',
-        title: 'Complete Missions',
-        description: 'Achieve daily goals and earn points for healthy choices'
+        icon: '🔥',
+        title: 'Build Streaks',
+        description: 'Maintain consecutive days with positive points'
       },
       {
         icon: '🏆',
-        title: 'Earn Achievements',
-        description: 'Unlock badges and maintain streaks'
+        title: 'Earn Badges',
+        description: 'Unlock achievements for streak milestones'
       }
     ]
   },
   {
     id: 'how-it-works',
     title: 'How It Works',
-    description: 'Our simple point system makes nutrition tracking easy and fun.',
+    description: 'Our simple points system makes nutrition tracking easy and meaningful.',
     icon: '⚡',
     features: [
       {
@@ -48,36 +48,36 @@ export const onboardingPages: OnboardingPage[] = [
       },
       {
         icon: '📈',
-        title: 'Watch Your Points',
-        description: 'See your daily total and track your progress over time'
+        title: 'Track Progress',
+        description: 'View your daily points and historical trends over time'
       },
       {
         icon: '🔥',
-        title: 'Build Streaks',
-        description: 'Maintain consistent healthy habits day after day'
+        title: 'Maintain Streaks',
+        description: 'Keep consecutive days with positive points to build habits'
       }
     ]
   },
   {
     id: 'getting-started',
     title: 'Ready to Start?',
-    description: "You're all set! Start logging your first meal and begin your nutrition journey.",
+    description: "You're all set! Start logging your first meal and begin your journey.",
     icon: '🚀',
     features: [
       {
         icon: '📱',
         title: 'Easy Logging',
-        description: 'Tap the "+" button to add your first food entry'
+        description: 'Tap "Log Food" to search and add your food entries'
       },
       {
         icon: '💡',
-        title: 'Smart Tips',
-        description: 'Get helpful suggestions to improve your nutrition'
+        title: 'View Your Stats',
+        description: 'Check your current points, streaks, and progress charts'
       },
       {
         icon: '🌟',
-        title: 'Stay Motivated',
-        description: 'Check your progress and celebrate your achievements'
+        title: 'Track History',
+        description: 'Monitor your daily progress and unlock streak badges'
       }
     ]
   }

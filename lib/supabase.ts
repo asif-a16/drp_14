@@ -200,7 +200,6 @@ async function calculateStreakFromPastPoints(): Promise<{ currentStreak: number;
   maxStreak = Math.max(maxStreak, tempStreak);
 
   // Determine warning based on what will happen at end of day
-  // Warning if: streak will end (negative or zero points) OR no activity and had a streak
   const streakWarning = hasNegativePointsToday || (hasZeroPointsToday && currentStreak > 0) || 
                        (!hasPositiveActivityToday && currentStreak > 0);
 

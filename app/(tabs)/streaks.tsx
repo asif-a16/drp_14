@@ -1,10 +1,10 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
+    ScrollView,
+    StyleSheet,
+    Text,
+    View
 } from "react-native";
 import BadgeCollection from "../../components/BadgeCollection";
 import PointsChart from "../../components/PointsChart";
@@ -52,29 +52,29 @@ export default function StreaksScreen() {
 
   // Helper function to get streak message based on current day points
   const getStreakMessage = () => {
-    if (currentDayPoints === undefined) return "Keep up the great work! Every day counts.";
+    if (currentDayPoints === undefined) return "Current streak status based on logged activity.";
     
     if (currentDayPoints > 0) {
-      return `Great job! Your streak will increase to ${userStreak + 1} day${userStreak + 1 !== 1 ? 's' : ''} at the end of today.`;
+      return `Current streak will increase to ${userStreak + 1} day${userStreak + 1 !== 1 ? 's' : ''} at the end of today.`;
     } else if (currentDayPoints < 0) {
       return userStreak > 0 
-        ? `Your ${userStreak}-day streak will end today due to negative points. Log some healthy foods to save it!`
-        : "Log some healthy foods to start building your streak!";
+        ? `Current ${userStreak}-day streak will end today due to negative points.`
+        : "No current streak. Points are negative.";
     } else {
       return userStreak > 0
-        ? `Your ${userStreak}-day streak will end today if you don't log any food. Start tracking to keep it going!`
-        : "Log some healthy foods to start your streak today!";
+        ? `Current ${userStreak}-day streak will end today due to zero points.`
+        : "No current streak. No points logged today.";
     }
   };
 
   // Helper function to get warning message
   const getWarningMessage = () => {
-    if (currentDayPoints === undefined) return "Log some healthy food today to keep your streak going.";
+    if (currentDayPoints === undefined) return "Current points status affects streak continuation.";
     
     if (currentDayPoints < 0) {
-      return `Your ${userStreak}-day streak will end today! Log some healthy food to get back to positive points.`;
+      return `Current ${userStreak}-day streak will end today due to negative points.`;
     } else {
-      return `Your ${userStreak}-day streak will end today if you don't log any food!`;
+      return `Current ${userStreak}-day streak will end today due to zero points.`;
     }
   };
 
@@ -170,13 +170,13 @@ export default function StreaksScreen() {
           }
         ]}>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • Track your daily nutrition goals consistently
+            • Streaks count consecutive days with positive points
           </Text>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • Log healthy foods to maintain your streak
+            • Days with zero or negative points end streaks
           </Text>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • Build healthy habits one day at a time
+            • Points are calculated from logged food entries
           </Text>
         </View>
       </View>
