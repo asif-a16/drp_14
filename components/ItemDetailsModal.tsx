@@ -1,14 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  Modal,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Modal,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { deleteIntake, IntakeItem, registerIntake } from '../lib/supabase';
+import { deleteIntake, getTodayDateString, IntakeItem, registerIntake } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface ItemDetailsModalProps {
@@ -47,7 +46,7 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
     setLoading(true);
     
     try {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getTodayDateString();
       await registerIntake({
         name: item.name,
         points: item.points,

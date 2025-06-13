@@ -1,5 +1,6 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   FlatList,
   ScrollView,
@@ -10,9 +11,10 @@ import {
   View
 } from "react-native";
 import AddIntakeModal from "../../components/AddIntakeModal";
+import CustomPopup from "../../components/CustomPopup";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem } from "../../lib/supabase";
+import { getAllIntakes, getUserPoints, getUserStreak, IntakeItem, trackLogFoodPressed, trackScreenDuration } from "../../lib/supabase";
 
 export default function HomeScreen() {
   const { colors } = useTheme();
@@ -26,6 +28,15 @@ export default function HomeScreen() {
   const [sortBy, setSortBy] = useState<'name' | 'date' | 'points'>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [searchQuery, setSearchQuery] = useState('');
+  const [popup, setPopup] = useState<{
+    visible: boolean;
+    message: string;
+    type?: 'success' | 'error' | 'warning' | 'info';
+  }>({
+    visible: false,
+    message: '',
+  });
+  const screenStartTime = useRef<number | null>(null);
 
   const fetchData = async () => {
     try {
@@ -41,6 +52,30 @@ export default function HomeScreen() {
       setLoading(false);
     }
   };
+
+  // Track screen time using useFocusEffect for better accuracy
+  useFocusEffect(
+    useCallback(() => {
+      // Screen focused - start tracking
+      screenStartTime.current = Date.now();
+      console.log('Home screen focused, started tracking time');
+      
+      return () => {
+        // Screen unfocused - end tracking
+        if (screenStartTime.current !== null) {
+          const duration = Math.round((Date.now() - screenStartTime.current) / 1000);
+          console.log(`Home screen unfocused after ${duration} seconds`);
+          
+          // Only track if duration is reasonable
+          if (duration > 0 && duration < 3600) { // 0 seconds to 1 hour
+            trackScreenDuration('homescreen', duration);
+          }
+          
+          screenStartTime.current = null;
+        }
+      };
+    }, [])
+  );
 
   useEffect(() => {
     fetchData();
@@ -123,6 +158,14 @@ export default function HomeScreen() {
     }
   };
 
+  const showPopup = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
+    setPopup({ visible: true, message, type });
+  };
+
+  const hidePopup = () => {
+    setPopup({ ...popup, visible: false });
+  };
+
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       {/* Header Section */}
@@ -189,7 +232,10 @@ export default function HomeScreen() {
         </View>
 
         <TouchableOpacity
-          onPress={() => setModalVisible(true)}
+          onPress={() => {
+            trackLogFoodPressed(); // Track the button press
+            setModalVisible(true);
+          }}
           style={[styles.addButton, { backgroundColor: colors.primary }]}
         >
           <Text style={styles.addButtonIcon}>+</Text>
@@ -347,6 +393,12 @@ export default function HomeScreen() {
           setSelectedItem(null);
         }}
         onDelete={handleItemDelete}
+      />
+      <CustomPopup
+        visible={popup.visible}
+        message={popup.message}
+        type={popup.type}
+        onClose={hidePopup}
       />
     </ScrollView>
   );

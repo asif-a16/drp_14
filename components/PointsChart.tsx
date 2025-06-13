@@ -2,7 +2,7 @@ import React from 'react';
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { useTheme } from '../contexts/ThemeContext';
-import { PastPointsData } from '../lib/supabase';
+import { PastPointsData, getTodayDateString } from '../lib/supabase';
 
 interface PointsChartProps {
   data: PastPointsData[];
@@ -30,11 +30,11 @@ export default function PointsChart({ data, currentDayPoints }: PointsChartProps
   // Prepare chart data including current day if available (including negative values)
   const allData = [...data];
   if (currentDayPoints !== undefined) {
-    const today = new Date();
+    const today = getTodayDateString();
     allData.push({
       id: 'current-day',
       user_id: 'current',
-      date: today.toISOString().split('T')[0],
+      date: today,
       points: currentDayPoints
     });
   }

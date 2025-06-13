@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { FoodItem, getAllFoodItems, registerIntake, searchFoodItems } from '../lib/supabase';
+import { FoodItem, getAllFoodItems, registerIntake, searchFoodItems, trackLogFoodPressed } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface CartItem extends FoodItem {
@@ -168,6 +168,33 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
     setError('');
     hidePopup();
     onClose();
+  };
+
+  const [item, setItem] = useState<FoodItem | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleLogAgain = async () => {
+    if (!item) return;
+
+    trackLogFoodPressed(); // Track when user logs food again
+    setError('');
+    setLoading(true);
+    
+    try {
+      await registerIntake({
+        name: item.food_name,
+        points: item.cost,
+        date: new Date().toISOString(),
+      });
+      
+      showPopup(`Logged ${item.food_name} (${item.cost} pts)`, 'success');
+      setTimeout(hidePopup, 1500);
+    } catch (error) {
+      console.error('Error logging food again:', error);
+      setError('Failed to log food. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
