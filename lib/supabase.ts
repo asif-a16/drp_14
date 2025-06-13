@@ -125,7 +125,7 @@ async function getUserPoints(): Promise<number> {
   return data && data.length > 0 ? data[0].points : 0;
 }
 
-async function calculateStreakFromPastPoints(): Promise<{ currentStreak: number; maxStreak: number; streakWarning: boolean }> {
+async function getUserStreak(): Promise<{ streak: number; maxStreak: number }> {
   const {
     data: { user },
     error: userError,
@@ -134,81 +134,17 @@ async function calculateStreakFromPastPoints(): Promise<{ currentStreak: number;
   if (userError || !user) throw userError || new Error("User not logged in");
 
   const { data, error } = await supabase
-    .from('past_points')
-    .select('*')
+    .from('user_stats')
+    .select('streak, max_streak')
     .eq('user_id', user.id)
-    .order('date', { ascending: true });
+    .maybeSingle();
 
   if (error) throw error;
 
-  // Check if user has points today for messaging purposes only
-  const todayPoints = await getCurrentDayPoints();
-  const hasPositiveActivityToday = todayPoints > 0;
-  const hasNegativePointsToday = todayPoints < 0;
-  const hasZeroPointsToday = todayPoints === 0;
-  
-  // Create a set of dates with positive activity (points > 0) from past data only
-  const activeDates = new Set(
-    (data || [])
-      .filter(item => item.points > 0)
-      .map(item => item.date)
-  );
-
-  const sortedDates = Array.from(activeDates).sort();
-  
-  if (sortedDates.length === 0) {
-    return { currentStreak: 0, maxStreak: 0, streakWarning: hasNegativePointsToday || hasZeroPointsToday };
-  }
-
-  // Calculate current streak (working backwards from yesterday using past data only)
-  let currentStreak = 0;
-  let currentDate = new Date();
-  currentDate.setDate(currentDate.getDate() - 1); // Start from yesterday
-  
-  while (true) {
-    const dateStr = currentDate.toISOString().split('T')[0];
-    if (activeDates.has(dateStr)) {
-      currentStreak++;
-      currentDate.setDate(currentDate.getDate() - 1);
-    } else {
-      break;
-    }
-  }
-
-  // Calculate max streak using past data only
-  let maxStreak = 0;
-  let tempStreak = 0;
-  let lastDate: Date | null = null;
-
-  for (const dateStr of sortedDates) {
-    const currentDate = new Date(dateStr);
-    
-    if (lastDate === null) {
-      tempStreak = 1;
-    } else {
-      const daysDiff = Math.floor((currentDate.getTime() - lastDate.getTime()) / (24 * 60 * 60 * 1000));
-      if (daysDiff === 1) {
-        tempStreak++;
-      } else {
-        maxStreak = Math.max(maxStreak, tempStreak);
-        tempStreak = 1;
-      }
-    }
-    
-    lastDate = currentDate;
-  }
-  maxStreak = Math.max(maxStreak, tempStreak);
-
-  // Determine warning based on what will happen at end of day
-  const streakWarning = hasNegativePointsToday || (hasZeroPointsToday && currentStreak > 0) || 
-                       (!hasPositiveActivityToday && currentStreak > 0);
-
-  return { currentStreak, maxStreak, streakWarning };
-}
-
-async function getUserStreak(): Promise<number> {
-  const { currentStreak } = await calculateStreakFromPastPoints();
-  return currentStreak;
+  return {
+    streak: data?.streak || 0,
+    maxStreak: data?.max_streak || 0,
+  };
 }
 
 async function updateIntake(id: string, updateData: Partial<IntakeData>): Promise<void> {
@@ -839,6 +775,6 @@ async function debugShowRealAnalytics(): Promise<{ success: boolean; message: st
   }
 }
 
-export { calculateStreakFromPastPoints, checkUserDataPermissions, createOrUpdateUserDataRecord, debugShowRealAnalytics, debugUpdateUserMetrics, deleteIntake, formatDateString, getAllFoodItems, getAllIntakes, getPastPoints, getTodayDateString, getUserAnalytics, getUserPoints, getUserStreak, registerIntake, searchFoodItems, supabase, trackLogFoodPressed, trackScreenDuration, updateIntake, validateUserDataTable };
+export { checkUserDataPermissions, createOrUpdateUserDataRecord, debugShowRealAnalytics, debugUpdateUserMetrics, deleteIntake, formatDateString, getAllFoodItems, getAllIntakes, getPastPoints, getTodayDateString, getUserAnalytics, getUserPoints, getUserStreak, registerIntake, searchFoodItems, supabase, trackLogFoodPressed, trackScreenDuration, updateIntake, validateUserDataTable };
 export type { FoodItem, IntakeData, IntakeItem, PastPointsData, UserData, UserPoints };
 
