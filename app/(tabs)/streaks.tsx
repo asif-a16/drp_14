@@ -1,21 +1,20 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    View
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
 } from "react-native";
 import BadgeCollection from "../../components/BadgeCollection";
 import PointsChart from "../../components/PointsChart";
 import { useTheme } from "../../contexts/ThemeContext";
-import { calculateStreakFromPastPoints, getCurrentDayPoints, getPastPoints, PastPointsData, trackScreenDuration } from "../../lib/supabase";
+import { getCurrentDayPoints, getPastPoints, getUserStreak, PastPointsData, trackScreenDuration } from "../../lib/supabase";
 
 export default function StreaksScreen() {
   const { colors } = useTheme();
   const [userStreak, setUserStreak] = useState<number>(0);
   const [maxStreak, setMaxStreak] = useState<number>(0);
-  const [streakWarning, setStreakWarning] = useState<boolean>(false);
   const [pastPoints, setPastPoints] = useState<PastPointsData[]>([]);
   const [currentDayPoints, setCurrentDayPoints] = useState<number | undefined>(undefined);
   const [loading, setLoading] = useState(true);
@@ -23,15 +22,13 @@ export default function StreaksScreen() {
 
   const fetchStreakData = async () => {
     try {
-      // Fetch all streak data and past points
+      // Fetch streak and max streak directly from user_stats
       const [streakData, pointsData] = await Promise.all([
-        calculateStreakFromPastPoints(),
+        getUserStreak(),
         getPastPoints()
       ]);
-      
-      setUserStreak(streakData.currentStreak);
+      setUserStreak(streakData.streak);
       setMaxStreak(streakData.maxStreak);
-      setStreakWarning(streakData.streakWarning);
       setPastPoints(pointsData);
 
       // Try to get current day points separately to avoid blocking other data
@@ -42,7 +39,6 @@ export default function StreaksScreen() {
         console.error("Error fetching current day points:", currentPointsError);
         setCurrentDayPoints(undefined); // Set to undefined if it fails
       }
-      
     } catch (error) {
       console.error("Error fetching streak data:", error);
     } finally {
@@ -112,7 +108,7 @@ export default function StreaksScreen() {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
       {/* Streak Warning */}
-      {streakWarning && (
+      {(currentDayPoints !== undefined && (currentDayPoints <= 0) && userStreak > 0) && (
         <View style={[styles.warningCard, { backgroundColor: colors.warning + '20', borderColor: colors.warning }]}>
           <Text style={styles.warningEmoji}>⚠️</Text>
           <Text style={[styles.warningText, { color: colors.warning }]}>

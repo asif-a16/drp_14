@@ -42,10 +42,10 @@ export default function HomeScreen() {
     try {
       const intakeData = await getAllIntakes();
       const points = await getUserPoints();
-      const streak = await getUserStreak();
+      const streakData = await getUserStreak(); // getUserStreak now returns { streak, maxStreak }
       setData(intakeData);
       setUserPoints(points);
-      setUserStreak(streak);
+      setUserStreak(streakData.streak); // use streak property
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
