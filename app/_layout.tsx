@@ -66,12 +66,6 @@ function MainApp() {
             title: 'Undiet',
             headerStyle: {
               backgroundColor: colors.cardBackground,
-              shadowColor: colors.primary,
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.1,
-              shadowRadius: 8,
-              elevation: 8,
-              borderBottomWidth: 0,
             },
             headerTitleStyle: {
               color: colors.text,
