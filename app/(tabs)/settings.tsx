@@ -1,10 +1,8 @@
 import { ColorPalette, ColorPalettes, useTheme } from '@/contexts/ThemeContext';
-import { debugShowRealAnalytics, trackScreenDuration } from '@/lib/supabase';
+import { trackScreenDuration } from '@/lib/supabase';
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import AnalyticsModal from '../../components/AnalyticsModal';
-import CustomPopup from '../../components/CustomPopup';
 
 const PALETTES: { name: string; key: ColorPalette; icon: string; description: string }[] = [
   { name: 'Light', key: 'light', icon: '☀️', description: 'Clean and bright' },
@@ -16,24 +14,6 @@ const PALETTES: { name: string; key: ColorPalette; icon: string; description: st
 export default function SettingsScreen() {
   const { palette, colors, setPalette } = useTheme();
   const screenStartTime = useRef<number | null>(null);
-  const [analyticsModalVisible, setAnalyticsModalVisible] = useState(false);
-  const [debugLoading, setDebugLoading] = useState(false);
-  const [popup, setPopup] = useState<{
-    visible: boolean;
-    message: string;
-    type?: 'success' | 'error' | 'warning' | 'info';
-  }>({
-    visible: false,
-    message: '',
-  });
-
-  const showPopup = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
-    setPopup({ visible: true, message, type });
-  };
-
-  const hidePopup = () => {
-    setPopup({ ...popup, visible: false });
-  };
 
   // Track screen time using useFocusEffect for consistency
   useFocusEffect(
@@ -61,34 +41,6 @@ export default function SettingsScreen() {
 
   const handlePaletteSelect = (selectedPalette: ColorPalette) => {
     setPalette(selectedPalette);
-  };
-
-  const handleDebugUpdateMetrics = async () => {
-    setDebugLoading(true);
-    try {
-      const result = await debugShowRealAnalytics();
-      
-      if (result.success) {
-        showPopup(result.message, 'success');
-        console.log('Real analytics details:', result.details);
-      } else {
-        showPopup(`${result.message}\n\nDetails: ${JSON.stringify(result.details, null, 2)}`, 'error');
-        console.error('Analytics failure details:', result.details);
-      }
-    } catch (error) {
-      console.error('Error calling debugShowRealAnalytics:', error);
-      showPopup(`Unexpected error: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
-    } finally {
-      setDebugLoading(false);
-    }
-  };
-
-  const handleAnalyticsPress = async () => {
-    if (__DEV__) {
-      // In development, show debug info first, then open modal
-      await handleDebugUpdateMetrics();
-    }
-    setAnalyticsModalVisible(true);
   };
 
   return (
@@ -191,78 +143,6 @@ export default function SettingsScreen() {
           </View>
         </View>
       </View>
-
-      {/* Analytics Section */}
-      <View style={[
-        styles.section, 
-        { 
-          backgroundColor: colors.cardBackground, 
-          shadowColor: colors.primary,
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.1,
-          shadowRadius: 12,
-          elevation: 8,
-        }
-      ]}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>📊 Analytics</Text>
-        <Text style={[styles.sectionDescription, { color: colors.textSecondary }]}>
-          {__DEV__ 
-            ? 'View usage statistics with debug information' 
-            : 'View your app usage statistics'
-          }
-        </Text>
-        
-        <TouchableOpacity
-          style={[styles.actionButton, { 
-            backgroundColor: colors.primary,
-            shadowColor: colors.primary,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.3,
-            shadowRadius: 8,
-            elevation: 6,
-          }]}
-          onPress={handleAnalyticsPress}
-          disabled={debugLoading}
-        >
-          <Text style={styles.actionButtonText}>
-            {debugLoading ? 'Loading...' : (__DEV__ ? 'View Analytics + Debug' : 'View Analytics')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Debug Section - Only show in development */}
-      {__DEV__ && (
-        <View style={[
-          styles.section, 
-          { 
-            backgroundColor: colors.cardBackground, 
-            shadowColor: colors.warning,
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.1,
-            shadowRadius: 12,
-            elevation: 8,
-            borderWidth: 2,
-            borderColor: colors.warning + '30',
-          }
-        ]}>
-          <Text style={[styles.sectionTitle, { color: colors.warning }]}>🛠️ Debug Tools</Text>
-          <Text style={[styles.sectionDescription, { color: colors.textSecondary }]}>
-            Development mode active - debug info included in analytics above
-          </Text>
-        </View>
-      )}
-
-      <AnalyticsModal
-        visible={analyticsModalVisible}
-        onClose={() => setAnalyticsModalVisible(false)}
-      />
-
-      <CustomPopup
-        visible={popup.visible}
-        message={popup.message}
-        type={popup.type}
-        onClose={hidePopup}
-      />
     </ScrollView>
   );
 }
@@ -362,16 +242,5 @@ const styles = StyleSheet.create({
   colorLabel: {
     fontSize: 16,
     fontWeight: '500',
-  },
-  actionButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  actionButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

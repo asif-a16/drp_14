@@ -118,26 +118,6 @@ export default function HomeScreen() {
         <Text style={[styles.subtitleText, { color: colors.textSecondary }]}>Track your nutrition journey</Text>
       </View>
 
-      {/* Negative Points Warning */}
-      {userPoints < 0 && (
-        <View style={[
-          styles.warningCard, 
-          { 
-            shadowColor: colors.warning,
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.1,
-            shadowRadius: 8,
-            elevation: 4,
-          }
-        ]}>
-          <Text style={styles.warningIcon}>⚠️</Text>
-          <Text style={styles.warningTitle}>Negative Points Alert</Text>
-          <Text style={styles.warningText}>
-            Your current points are below zero.
-          </Text>
-        </View>
-      )}
-
       {/* Main Stats Card */}
       <View style={[
         styles.statsCard, 
@@ -258,32 +238,5 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "600",
     color: "white",
-  },
-  warningCard: {
-    backgroundColor: "#fef2f2",
-    marginHorizontal: 20,
-    marginBottom: 16,
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 2,
-    borderColor: "#fecaca",
-    alignItems: "center",
-  },
-  warningIcon: {
-    fontSize: 32,
-    marginBottom: 8,
-  },
-  warningTitle: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#dc2626",
-    marginBottom: 8,
-    textAlign: "center",
-  },
-  warningText: {
-    fontSize: 14,
-    color: "#7f1d1d",
-    textAlign: "center",
-    lineHeight: 20,
   },
 });
