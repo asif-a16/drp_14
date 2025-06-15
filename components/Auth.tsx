@@ -4,11 +4,14 @@ import { AppState, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, Vie
 import { useOnboarding } from "../contexts/OnboardingContext"
 import CustomPopup from "./CustomPopup"
 
-AppState.addEventListener('change', (state) => {
-  if (state === 'active') {
-    supabase.auth.startAutoRefresh()
-  } else {
-    supabase.auth.stopAutoRefresh()
+AppState.addEventListener('change', async (state) => {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) {
+    if (state === 'active') {
+      supabase.auth.startAutoRefresh()
+    } else {
+      supabase.auth.stopAutoRefresh()
+    }
   }
 })
 
