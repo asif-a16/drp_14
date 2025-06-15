@@ -17,6 +17,8 @@ const MAPPING = {
   'house.fill': 'home',
   'flame.fill': 'whatshot',
   'clock.fill': 'history',
+  'chart.bar.fill': 'bar-chart',
+  'chart.line.uptrend.xyaxis': 'show-chart',
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',

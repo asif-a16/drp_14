@@ -7,29 +7,22 @@ import {
   View
 } from "react-native";
 import BadgeCollection from "../../components/BadgeCollection";
-import PointsChart from "../../components/PointsChart";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getCurrentDayPoints, getPastPoints, getUserStreak, PastPointsData, trackScreenDuration } from "../../lib/supabase";
+import { getCurrentDayPoints, getUserStreak, trackScreenDuration } from "../../lib/supabase";
 
 export default function StreaksScreen() {
   const { colors } = useTheme();
   const [userStreak, setUserStreak] = useState<number>(0);
   const [maxStreak, setMaxStreak] = useState<number>(0);
-  const [pastPoints, setPastPoints] = useState<PastPointsData[]>([]);
   const [currentDayPoints, setCurrentDayPoints] = useState<number | undefined>(undefined);
-  const [loading, setLoading] = useState(true);
   const screenStartTime = useRef<number | null>(null);
 
   const fetchStreakData = async () => {
     try {
       // Fetch streak and max streak directly from user_stats
-      const [streakData, pointsData] = await Promise.all([
-        getUserStreak(),
-        getPastPoints()
-      ]);
+      const streakData = await getUserStreak();
       setUserStreak(streakData.streak);
       setMaxStreak(streakData.maxStreak);
-      setPastPoints(pointsData);
 
       // Try to get current day points separately to avoid blocking other data
       try {
@@ -42,7 +35,6 @@ export default function StreaksScreen() {
     } catch (error) {
       console.error("Error fetching streak data:", error);
     } finally {
-      setLoading(false);
     }
   };
 
@@ -141,9 +133,6 @@ export default function StreaksScreen() {
           </Text>
         )}
       </View>
-
-      {/* Points Chart */}
-      <PointsChart data={pastPoints} currentDayPoints={currentDayPoints} />
 
       {/* Badge Collection */}
       <BadgeCollection 
