@@ -1,19 +1,30 @@
-import { supabase } from "@/lib/supabase"
+import { supabase, verifyStorageAccess } from "@/lib/supabase"
 import { Session } from "@supabase/supabase-js"
 import { decode } from 'base64-arraybuffer'
 import * as ImagePicker from 'expo-image-picker'
 import { useEffect, useState } from "react"
 import { Alert, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
 
-export default function Account({ session }: { session: Session }) {
-  const [loading, setLoading] = useState(true)
+export default function Account({ session }: { session: Session }) {  const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [username, setUsername] = useState('')
   const [fullName, setFullName] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
 
   useEffect(() => {
-    if (session) getProfile()
+    async function initialize() {
+      if (session) {
+        const hasAccess = await verifyStorageAccess()
+        if (!hasAccess) {
+          Alert.alert(
+            'Storage Error',
+            'Unable to access storage. Please make sure you have the correct permissions.'
+          )
+        }
+        await getProfile()
+      }
+    }
+    initialize()
   }, [session])
   async function getProfile() {
     try {
@@ -38,12 +49,13 @@ export default function Account({ session }: { session: Session }) {
           return
         }
         throw error
-      }
-
-      if (data) {
+      }      if (data) {
         setUsername(data.username || metadata.username || '')
         setFullName(data.full_name || '')
-        setAvatarUrl(data.avatar_url || '')
+        if (data.avatar_url) {
+          console.log('Setting avatar URL from profile:', data.avatar_url)
+          setAvatarUrl(data.avatar_url)
+        }
       }
     } catch (error) {
       if (error instanceof Error) {
@@ -88,23 +100,23 @@ export default function Account({ session }: { session: Session }) {
           const base64FileData = result.assets[0].base64
           if (!base64FileData) {
             throw new Error('No image data available')
-          }
-
-          const userId = session?.user.id
-          const filePath = `${userId}/avatar.jpg`
+          }          const userId = session?.user.id
+          const filePath = `${userId}.jpg` // Store directly with user ID as filename
           
           const { error: uploadError } = await supabase.storage
             .from('avatars')
             .upload(filePath, decode(base64FileData), {
               contentType: 'image/jpeg',
-              upsert: true
-            })
+              upsert: true            })
+              if (uploadError) throw uploadError
 
-          if (uploadError) throw uploadError
-
+          console.log('Image uploaded successfully, getting public URL...')
           const { data } = supabase.storage
             .from('avatars')
             .getPublicUrl(filePath)
+            
+          console.log('Got public URL:', data.publicUrl)
+          console.log('Updating profile with new avatar URL...')
 
           const { error: updateError } = await supabase
             .from('profiles')
@@ -113,16 +125,21 @@ export default function Account({ session }: { session: Session }) {
 
           if (updateError) throw updateError
 
+          console.log('Profile updated, refreshing data...')
           setAvatarUrl(data.publicUrl)
+          await getProfile()
+          console.log('Profile refresh complete')
           Alert.alert('Success', 'Profile picture updated!')
         } catch (error) {
           if (error instanceof Error) {
+            console.error('Upload error:', error)
             Alert.alert('Error', error.message)
           }
         }
       }
     } catch (error) {
       if (error instanceof Error) {
+        console.error('Avatar selection error:', error)
         Alert.alert('Error', error.message)
       }
     } finally {
@@ -197,10 +214,25 @@ export default function Account({ session }: { session: Session }) {
   }
   return (<View style={styles.container}><View style={styles.header}><TouchableOpacity 
           style={styles.avatarContainer} 
-          onPress={uploadAvatar}
-          disabled={uploading}>{avatarUrl ? (<Image 
-              source={{ uri: avatarUrl }} 
-              style={styles.avatar}/>) : (<View style={styles.avatarPlaceholder}><Text style={styles.avatarPlaceholderText}>
+          onPress={uploadAvatar}          disabled={uploading}>{avatarUrl ? (            <>
+              <Image 
+                source={{ uri: avatarUrl }}
+                style={[styles.avatar, { opacity: uploading ? 0.5 : 1 }]}
+                onLoadStart={() => console.log('Avatar image loading started')}
+                onProgress={(e) => console.log('Loading progress:', e.nativeEvent)}
+                onLoad={() => console.log('Avatar image loaded successfully')}
+                onError={(error) => {
+                  console.error('Avatar image failed to load:', error.nativeEvent);
+                  console.log('Attempted URL:', avatarUrl);
+                }}
+              />
+              {uploading && (
+                <View style={[styles.avatar, styles.uploadingOverlay]}>
+                  <Text style={styles.uploadingText}>Uploading...</Text>
+                </View>
+              )}
+            </>
+          ) : (<View style={styles.avatarPlaceholder}><Text style={styles.avatarPlaceholderText}>
                 {fullName?.[0]?.toUpperCase() || username?.[0]?.toUpperCase() || '?'}
               </Text></View>)}<View style={styles.editAvatarBadge}><Text style={styles.editAvatarText}>
               {uploading ? 'Uploading...' : 'Edit'}
@@ -335,8 +367,23 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: '600',
-  },
-  signOutText: {
+  },  signOutText: {
     color: '#dc2626',
+  },
+  uploadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: 50,
+  },
+  uploadingText: {
+    color: 'white',
+    fontSize: 12,
+    fontWeight: '600',
   },
 })
