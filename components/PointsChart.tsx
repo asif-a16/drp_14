@@ -271,6 +271,7 @@ export default function PointsChart({
         yAxisLabel=""
         yAxisSuffix=""
         withDots={selectedPeriod === "7D"}
+        fromZero={filteredData.every(item => item.points > 0)}
       />
 
       <View style={styles.statsContainer}>

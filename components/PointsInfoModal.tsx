@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import {
-    Dimensions,
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Dimensions,
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
+import { IconSymbol } from './ui/IconSymbol';
 
 interface PointsInfoModalProps {
   visible: boolean;
@@ -84,7 +85,7 @@ export default function PointsInfoModal({ visible, onClose }: PointsInfoModalPro
               style={[styles.closeButton, { backgroundColor: colors.primaryLight }]}
               onPress={handleClose}
             >
-              <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>✕</Text>
+              <IconSymbol name="xmark" size={16} color={colors.textSecondary} />
             </TouchableOpacity>
           </View>
 
