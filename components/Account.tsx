@@ -1,5 +1,5 @@
 import { useTheme } from "@/contexts/ThemeContext"
-import { supabase, verifyStorageAccess } from "@/lib/supabase"
+import { supabase } from "@/lib/supabase"
 import { Session } from "@supabase/supabase-js"
 import { decode } from 'base64-arraybuffer'
 import * as ImagePicker from 'expo-image-picker'
@@ -7,27 +7,19 @@ import { useEffect, useState } from "react"
 import { Alert, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
 
 export default function Account({ session }: { session: Session }) {
-  const { colors } = useTheme();const [loading, setLoading] = useState(true)
+  const { colors } = useTheme();
+  const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [username, setUsername] = useState('')
   const [fullName, setFullName] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
 
   useEffect(() => {
-    async function initialize() {
-      if (session) {
-        const hasAccess = await verifyStorageAccess()
-        if (!hasAccess) {
-          Alert.alert(
-            'Storage Error',
-            'Unable to access storage. Please make sure you have the correct permissions.'
-          )
-        }
-        await getProfile()
-      }
+    if (session) {
+      getProfile()
     }
-    initialize()
   }, [session])
+
   async function getProfile() {
     try {
       setLoading(true)
@@ -48,21 +40,19 @@ export default function Account({ session }: { session: Session }) {
       if (error) {
         if (error.code === 'PGRST116') {
           console.log('No profile found, will be created by trigger')
-          return
+        } else {
+          throw error
         }
-        throw error
-      }      if (data) {
-        setUsername(data.username || metadata.username || '')
+      }
+
+      if (data) {
+        setUsername(data.username || '')
         setFullName(data.full_name || '')
-        if (data.avatar_url) {
-          console.log('Setting avatar URL from profile:', data.avatar_url)
-          setAvatarUrl(data.avatar_url)
-        }
+        if (data.avatar_url) setAvatarUrl(data.avatar_url)
       }
     } catch (error) {
       if (error instanceof Error) {
-        console.error('Profile fetch error:', error)
-        Alert.alert('Error', 'Failed to load profile. Please try again.')
+        Alert.alert('Error', error.message)
       }
     } finally {
       setLoading(false)
@@ -76,8 +66,10 @@ export default function Account({ session }: { session: Session }) {
       if (status !== 'granted') {
         Alert.alert('Permission needed', 'Please grant permission to access your photos')
         return
-      }      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: 'images',
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
         aspect: [1, 1],
         quality: 0.5,
@@ -99,18 +91,34 @@ export default function Account({ session }: { session: Session }) {
 
         setUploading(true)
         try {
+          // Verify storage access before attempting upload
+          const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
+          
+          if (bucketsError) {
+            throw new Error('Unable to access storage. Please try again.')
+          }
+
+          const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
+          if (!avatarBucket) {
+            throw new Error('Avatar storage not available. Please try again later.')
+          }
+
           const base64FileData = result.assets[0].base64
           if (!base64FileData) {
             throw new Error('No image data available')
-          }          const userId = session?.user.id
+          }
+
+          const userId = session?.user.id
           const filePath = `${userId}.jpg` // Store directly with user ID as filename
           
           const { error: uploadError } = await supabase.storage
             .from('avatars')
             .upload(filePath, decode(base64FileData), {
               contentType: 'image/jpeg',
-              upsert: true            })
-              if (uploadError) throw uploadError
+              upsert: true
+            })
+
+          if (uploadError) throw uploadError
 
           console.log('Image uploaded successfully, getting public URL...')
           const { data } = supabase.storage

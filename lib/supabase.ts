@@ -775,7 +775,7 @@ async function debugShowRealAnalytics(): Promise<{ success: boolean; message: st
   }
 }
 
-// Initialize storage bucket for avatars
+// Helper function to initialize storage
 export async function initializeStorage() {
   try {
     // Try to get bucket info first
@@ -801,49 +801,34 @@ export async function initializeStorage() {
       }
       
       console.log('Successfully created avatars bucket')
-    } else {
-      console.log('Avatars bucket already exists')
     }
   } catch (error) {
     console.error('Error initializing storage:', error)
   }
 }
 
-// Helper function to verify storage access
-export async function verifyStorageAccess() {
-  try {
-    // List buckets to verify access
-    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
-    
-    if (bucketsError) {
-      console.error('Storage access error:', bucketsError)
-      return false
-    }
+export {
+  checkUserDataPermissions,
+  createOrUpdateUserDataRecord,
+  debugShowRealAnalytics,
+  debugUpdateUserMetrics,
+  deleteIntake,
+  formatDateString,
+  getAllFoodItems,
+  getAllIntakes,
+  getPastPoints,
+  getTodayDateString,
+  getUserAnalytics,
+  getUserPoints,
+  getUserStreak,
+  registerIntake,
+  searchFoodItems,
+  supabase,
+  trackLogFoodPressed,
+  trackScreenDuration,
+  updateIntake,
+  validateUserDataTable
+};
 
-    const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
-    if (!avatarBucket) {
-      console.error('Avatars bucket not found!')
-      return false
-    }
-
-    // Try to list files in the avatars bucket to verify permissions
-    const { data: files, error: filesError } = await supabase.storage
-      .from('avatars')
-      .list()
-
-    if (filesError) {
-      console.error('Cannot access avatars bucket:', filesError)
-      return false
-    }
-
-    console.log('Storage access verified successfully')
-    return true
-  } catch (error) {
-    console.error('Error verifying storage access:', error)
-    return false
-  }
-}
-
-export { checkUserDataPermissions, createOrUpdateUserDataRecord, debugShowRealAnalytics, debugUpdateUserMetrics, deleteIntake, formatDateString, getAllFoodItems, getAllIntakes, getPastPoints, getTodayDateString, getUserAnalytics, getUserPoints, getUserStreak, registerIntake, searchFoodItems, supabase, trackLogFoodPressed, trackScreenDuration, updateIntake, validateUserDataTable };
-export type { FoodItem, IntakeData, IntakeItem, PastPointsData, UserData, UserPoints };
+  export type { FoodItem, IntakeData, IntakeItem, PastPointsData, UserData, UserPoints };
 

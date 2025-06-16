@@ -1,7 +1,7 @@
 import { useTheme } from '@/contexts/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 interface Profile {
   id: string;
@@ -17,6 +17,7 @@ interface FriendRequest {
   is_accepted: boolean;
   created_at: string;
   profiles?: Profile;
+  direction?: 'incoming' | 'outgoing';
 }
 
 const MENU = [
@@ -33,7 +34,7 @@ export default function SocialsScreen() {
   const [results, setResults] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [requestSent, setRequestSent] = useState<string | null>(null);
+  const [sentRequests, setSentRequests] = useState<Set<string>>(new Set());
   const [userId, setUserId] = useState<string | null>(null);
   const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
   const [acceptedFriends, setAcceptedFriends] = useState<FriendRequest[]>([]);
@@ -48,19 +49,29 @@ export default function SocialsScreen() {
     if (!userId) return;
     
     try {
-      // Fetch pending requests (where user is the receiver)
-      const { data: pending, error: pendingError } = await supabase
+      // Fetch incoming pending requests (where user is the receiver)
+      const { data: incomingPending, error: incomingError } = await supabase
         .from('friends')
         .select('*')
         .eq('friend_id', userId)
         .eq('is_accepted', false)
         .order('created_at', { ascending: false });
 
-      if (pendingError) throw pendingError;
+      if (incomingError) throw incomingError;
 
-      // Get profiles for pending requests
-      const pendingProfiles = pending ? await Promise.all(
-        pending.map(async (request) => {
+      // Fetch outgoing pending requests (where user is the sender)
+      const { data: outgoingPending, error: outgoingError } = await supabase
+        .from('friends')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('is_accepted', false)
+        .order('created_at', { ascending: false });
+
+      if (outgoingError) throw outgoingError;
+
+      // Get profiles for incoming pending requests
+      const incomingProfiles = incomingPending ? await Promise.all(
+        incomingPending.map(async (request) => {
           const { data: profile } = await supabase
             .from('profiles')
             .select('*')
@@ -69,12 +80,30 @@ export default function SocialsScreen() {
           
           return {
             ...request,
-            profiles: profile
+            profiles: profile,
+            direction: 'incoming' as const
           };
         })
       ) : [];
 
-      setPendingRequests(pendingProfiles);
+      // Get profiles for outgoing pending requests
+      const outgoingProfiles = outgoingPending ? await Promise.all(
+        outgoingPending.map(async (request) => {
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', request.friend_id)
+            .single();
+          
+          return {
+            ...request,
+            profiles: profile,
+            direction: 'outgoing' as const
+          };
+        })
+      ) : [];
+
+      setPendingRequests([...incomingProfiles, ...outgoingProfiles]);
 
       // Fetch accepted friends (both directions)
       const { data: accepted, error: acceptedError } = await supabase
@@ -112,7 +141,7 @@ export default function SocialsScreen() {
     if (userId) {
       fetchFriendsData();
     }
-  }, [userId, requestSent]);
+  }, [userId, sentRequests]);
 
   // Set up real-time subscription for friend requests
   useEffect(() => {
@@ -139,24 +168,85 @@ export default function SocialsScreen() {
     };
   }, [userId]);
 
+  // Fetch all sent requests when component mounts or when new requests are sent
+  useEffect(() => {
+    const fetchSentRequests = async () => {
+      if (!userId) return;
+      
+      try {
+        const { data, error } = await supabase
+          .from('friends')
+          .select('friend_id')
+          .eq('user_id', userId)
+          .eq('is_accepted', false);
+
+        if (error) throw error;
+
+        setSentRequests(new Set(data?.map(req => req.friend_id) || []));
+      } catch (e) {
+        console.error('Error fetching sent requests:', e);
+      }
+    };
+
+    fetchSentRequests();
+  }, [userId]);
+
   // Add Friend search handler
   async function handleSearch() {
+    if (!userId || !search.trim()) {
+      setResults([]);
+      setError('Please enter a username to search');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setResults([]);
-    setRequestSent(null);
+
     try {
-      const { data, error } = await supabase
+      // First, get all friend relationships for the current user
+      const { data: relationships, error: relError } = await supabase
+        .from('friends')
+        .select('*')
+        .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
+
+      if (relError) throw relError;
+
+      // Get the IDs of all users we're connected with (friends or pending)
+      const connectedUserIds = new Set(
+        (relationships || []).map(rel => 
+          rel.user_id === userId ? rel.friend_id : rel.user_id
+        )
+      );
+
+      // Search for users by username
+      const { data: searchResults, error: searchError } = await supabase
         .from('profiles')
         .select('id, username, full_name, avatar_url')
         .ilike('username', `%${search.trim()}%`);
-      if (error) throw error;
-      // Exclude current user from results
-      const filtered = (data || []).filter((user) => user.id !== userId);
+
+      if (searchError) throw searchError;
+
+      // Filter out:
+      // 1. Current user
+      // 2. Users who are already friends
+      // 3. Users with pending requests
+      const filtered = (searchResults || []).filter(user => 
+        user.id !== userId && !connectedUserIds.has(user.id)
+      );
+
       setResults(filtered);
-      if (filtered.length === 0) setError('No users found.');
+      
+      if (filtered.length === 0) {
+        if (searchResults?.length === 0) {
+          setError('No users found with that username.');
+        } else {
+          setError('No new users found. Users who are already friends or have pending requests are not shown.');
+        }
+      }
     } catch (e: any) {
-      setError(e.message || 'Error searching.');
+      console.error('Search error:', e);
+      setError(e.message || 'Error searching for users.');
     } finally {
       setLoading(false);
     }
@@ -164,18 +254,35 @@ export default function SocialsScreen() {
   async function handleAddFriend(friendId: string) {
     if (!userId) return;
     try {
-      // First check if a request already exists
-      const { data: existing } = await supabase
+      // Check for any existing friend relationship or request in either direction
+      const { data: existing, error: checkError } = await supabase
         .from('friends')
-        .select('id')
-        .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`);
+        .select('*')
+        .or(`user_id.eq.${userId},friend_id.eq.${userId}`)
+        .or(`user_id.eq.${friendId},friend_id.eq.${friendId}`);
+
+      if (checkError) throw checkError;
 
       if (existing && existing.length > 0) {
-        setError('Friend request already exists or you are already friends');
-        return;
+        const existingRelation = existing.find(rel => 
+          (rel.user_id === userId && rel.friend_id === friendId) || 
+          (rel.user_id === friendId && rel.friend_id === userId)
+        );
+
+        if (existingRelation) {
+          if (existingRelation.is_accepted) {
+            setError('You are already friends with this user');
+          } else if (existingRelation.user_id === userId) {
+            setError('You have already sent a friend request to this user');
+          } else {
+            setError('This user has already sent you a friend request');
+          }
+          return;
+        }
       }
 
-      const { error } = await supabase
+      // No existing relationship found, create new friend request
+      const { error: insertError } = await supabase
         .from('friends')
         .insert({
           user_id: userId,
@@ -183,11 +290,14 @@ export default function SocialsScreen() {
           is_accepted: false
         });
       
-      if (error) throw error;
-      setRequestSent(friendId);
+      if (insertError) throw insertError;
+      
+      // Update the sent requests set
+      setSentRequests(prev => new Set([...prev, friendId]));
+      setError(''); // Clear any previous errors
       fetchFriendsData(); // Refresh friends list
     } catch (e: any) {
-      console.error('Error sending friend request:', e.message);
+      console.error('Error handling friend request:', e);
       setError(e.message || 'Error sending friend request');
     }
   }
@@ -244,10 +354,36 @@ export default function SocialsScreen() {
     }
   }
 
+  // Retract a sent friend request
+  async function handleRetractRequest(friendId: string) {
+    if (!userId) return;
+    try {
+      const { error } = await supabase
+        .from('friends')
+        .delete()
+        .eq('user_id', userId)
+        .eq('friend_id', friendId);
+      
+      if (error) throw error;
+      
+      // Remove the friend ID from sentRequests
+      setSentRequests(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(friendId);
+        return newSet;
+      });
+      
+      await fetchFriendsData(); // Refresh immediately
+    } catch (e: any) {
+      console.error('Error retracting friend request:', e.message);
+    }
+  }
+
   let content;
   if (selected === 'activity') {
     content = <Text style={[styles.pageText, { color: colors.text }]}>Activity feed coming soon!</Text>;
-  } else if (selected === 'friends') {    content = (
+  } else if (selected === 'friends') {    
+    content = (
       <View style={styles.friendsListContainer}>
         <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Friends</Text>
         
@@ -256,8 +392,9 @@ export default function SocialsScreen() {
           <View style={{ width: '100%', marginBottom: 24 }}>
             <Text style={[styles.sectionTitle, { color: colors.warning }]}>Pending Requests</Text>
             {pendingRequests.map((request) => (
-              <View key={request.user_id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
-                <View style={styles.friendInfo}>                  <Text style={[styles.friendUsername, { color: colors.text }]}>
+              <View key={request.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+                <View style={styles.friendInfo}>
+                  <Text style={[styles.friendUsername, { color: colors.text }]}>
                     @{request.profiles?.username || 'Unknown User'}
                   </Text>
                   {request.profiles?.full_name && (
@@ -265,20 +402,34 @@ export default function SocialsScreen() {
                       {request.profiles.full_name}
                     </Text>
                   )}
+                  <Text style={[styles.requestStatus, { color: colors.textSecondary }]}>
+                    {request.direction === 'outgoing' ? 'Request sent' : 'Wants to be friends'}
+                  </Text>
                 </View>
                 <View style={{ flexDirection: 'row' }}>
-                  <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: colors.success, marginRight: 8 }]}
-                    onPress={() => handleAcceptRequest(request.user_id)}
-                  >
-                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>Accept</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: colors.warning }]}
-                    onPress={() => handleDeclineRequest(request.user_id)}
-                  >
-                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>Decline</Text>
-                  </TouchableOpacity>
+                  {request.direction === 'incoming' ? (
+                    <>
+                      <TouchableOpacity
+                        style={[styles.actionButton, { backgroundColor: colors.success, marginRight: 8 }]}
+                        onPress={() => handleAcceptRequest(request.user_id)}
+                      >
+                        <Text style={{ color: '#fff', fontWeight: 'bold' }}>Accept</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.actionButton, { backgroundColor: colors.warning }]}
+                        onPress={() => handleDeclineRequest(request.user_id)}
+                      >
+                        <Text style={{ color: '#fff', fontWeight: 'bold' }}>Decline</Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.actionButton, { backgroundColor: colors.warning }]}
+                      onPress={() => handleRetractRequest(request.friend_id)}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retract</Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
             ))}
@@ -341,28 +492,41 @@ export default function SocialsScreen() {
             <Text style={{ color: '#fff', fontWeight: 'bold' }}>Search</Text>
           </TouchableOpacity>
         </View>
-        {error ? <Text style={{ color: colors.warning, marginTop: 12 }}>{error}</Text> : null}
-        <View style={{ marginTop: 16, width: '100%' }}>
-          {results.map((user) => (
-            <View key={user.id} style={[styles.resultRow, { backgroundColor: colors.cardBackground }]}> 
-              <View style={styles.resultInfo}>
-                <Text style={[styles.resultUsername, { color: colors.text }]}>@{user.username}</Text>
-                {user.full_name ? (
-                  <Text style={[styles.resultFullName, { color: colors.textSecondary }]}>{user.full_name}</Text>
-                ) : null}
+        {error ? (
+          <Text style={[styles.errorText, { color: colors.warning }]}>{error}</Text>
+        ) : (
+          <View style={styles.searchResults}>
+            {results.map((user) => (
+              <View key={user.id} style={[styles.searchResultRow, { backgroundColor: colors.cardBackground }]}>
+                <View style={styles.resultInfo}>
+                  <Text style={[styles.resultUsername, { color: colors.text }]}>
+                    @{user.username}
+                  </Text>
+                  {user.full_name && (
+                    <Text style={[styles.resultFullName, { color: colors.textSecondary }]}>
+                      {user.full_name}
+                    </Text>
+                  )}
+                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.addButton,
+                    {
+                      backgroundColor: sentRequests.has(user.id) ? colors.success : colors.primary,
+                      opacity: loading ? 0.5 : 1,
+                    },
+                  ]}
+                  onPress={() => handleAddFriend(user.id)}
+                  disabled={loading || sentRequests.has(user.id)}
+                >
+                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+                    {sentRequests.has(user.id) ? 'Requested' : 'Add'}
+                  </Text>
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity
-                style={[styles.addButton, { backgroundColor: colors.primary }]}
-                onPress={() => handleAddFriend(user.id)}
-                disabled={requestSent === user.id}
-              >
-                <Text style={{ color: '#fff', fontWeight: 'bold' }}>
-                  {requestSent === user.id ? 'Requested' : 'Add'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        )}
       </View>
     );
   }
@@ -533,5 +697,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  requestStatus: {
+    fontSize: 12,
+    marginTop: 2,
+    fontStyle: 'italic',
+  },
+  errorText: {
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  searchResults: {
+    marginTop: 16,
+    width: '100%',
+  },
+  searchResultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 8,
+    padding: 14,
+    marginBottom: 10,
+    width: '100%',
+    justifyContent: 'space-between',
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 2,
+    elevation: 1,
   },
 });
