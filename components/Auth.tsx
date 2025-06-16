@@ -18,9 +18,10 @@ AppState.addEventListener('change', async (state) => {
 export default function Auth() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [username, setUsername] = useState('')
   const [loading, setLoading] = useState(false)
-  const [isSignUp, setIsSignUp] = useState(false) // Track if this was a sign up
-  const { resetOnboarding } = useOnboarding() // Reset onboarding for new users
+  const [isSignUp, setIsSignUp] = useState(false)
+  const { resetOnboarding } = useOnboarding()
   const [popup, setPopup] = useState<{
     visible: boolean;
     title?: string;
@@ -66,8 +67,8 @@ export default function Auth() {
   }
 
   async function signUpWithEmail() {
-    if (!email.trim() || !password.trim()) {
-      showPopup('Please enter both email and password.', 'warning', 'Missing Information')
+    if (!email.trim() || !password.trim() || !username.trim()) {
+      showPopup('Please enter email, password, and username.', 'warning', 'Missing Information')
       return
     }
 
@@ -76,13 +77,42 @@ export default function Auth() {
       return
     }
 
+    if (username.length < 3) {
+      showPopup('Username must be at least 3 characters long.', 'warning', 'Invalid Username')
+      return
+    }
+
     setLoading(true)
-    setIsSignUp(true) // This is a sign up
+    setIsSignUp(true)
+
+    // First check if username is available
+    const { data: existingUsers, error: checkError } = await supabase
+      .from('profiles')
+      .select('username')
+      .eq('username', username)
+      .single()
+
+    if (checkError && checkError.code !== 'PGRST116') {
+      showPopup('Error checking username availability', 'error', 'Sign Up Failed')
+      setLoading(false)
+      return
+    }
+
+    if (existingUsers) {
+      showPopup('Username is already taken', 'error', 'Sign Up Failed')
+      setLoading(false)
+      return
+    }
+
+    // Proceed with sign up - the trigger will create the profile
     const { error } = await supabase.auth.signUp({
       email: email,
       password: password,
       options: {
-        emailRedirectTo: undefined, // Disable email verification
+        emailRedirectTo: undefined,
+        data: {
+          username: username
+        }
       }
     })
     
@@ -90,7 +120,6 @@ export default function Auth() {
       showPopup(error.message, 'error', 'Sign Up Failed')
       setIsSignUp(false)
     } else {
-      // Reset onboarding for new users
       await resetOnboarding()
       showPopup('Account created successfully! Welcome to Undiet!', 'success', 'Welcome!')
     }
@@ -112,7 +141,7 @@ export default function Auth() {
 
       {/* Auth Card */}
       <View style={styles.authCard}>
-        <Text style={styles.authTitle}>Get Started</Text>
+        <Text style={styles.authTitle}>{isSignUp ? 'Create Account' : 'Sign In'}</Text>
         
         <View style={styles.inputContainer}>
           <Text style={styles.label}>Email</Text>
@@ -140,26 +169,66 @@ export default function Auth() {
           />
         </View>
 
-        <View style={styles.buttonContainer}>
-          <TouchableOpacity
-            style={[styles.button, styles.signInButton]}
-            onPress={signInWithEmail}
-            disabled={loading}
-          >
-            <Text style={styles.signInButtonText}>
-              {loading ? 'Signing in...' : 'Sign In'}
-            </Text>
-          </TouchableOpacity>
+        {/* Show username field only during sign up */}
+        {isSignUp && (
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Username</Text>
+            <TextInput
+              style={styles.input}
+              onChangeText={(text) => setUsername(text)}
+              value={username}
+              placeholder="Choose a username"
+              placeholderTextColor="#9ca3af"
+              autoCapitalize={'none'}
+            />
+          </View>
+        )}
 
-          <TouchableOpacity
-            style={[styles.button, styles.signUpButton]}
-            onPress={signUpWithEmail}
-            disabled={loading}
-          >
-            <Text style={styles.signUpButtonText}>
-              {loading ? 'Creating account...' : 'Sign Up'}
-            </Text>
-          </TouchableOpacity>
+        <View style={styles.buttonContainer}>
+          {isSignUp ? (
+            <>
+              <TouchableOpacity
+                style={[styles.button, styles.signUpButton]}
+                onPress={signUpWithEmail}
+                disabled={loading}
+              >
+                <Text style={[styles.buttonText, styles.signUpButtonText]}>
+                  {loading ? 'Creating Account...' : 'Create Account'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, styles.signInButton]}
+                onPress={() => {
+                  setIsSignUp(false)
+                  setUsername('')
+                }}
+              >
+                <Text style={styles.buttonText}>
+                  Already have an account? Sign In
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={[styles.button, styles.signInButton]}
+                onPress={signInWithEmail}
+                disabled={loading}
+              >
+                <Text style={styles.buttonText}>
+                  {loading ? 'Signing In...' : 'Sign In'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.button, styles.signUpButton]}
+                onPress={() => setIsSignUp(true)}
+              >
+                <Text style={[styles.buttonText, styles.signUpButtonText]}>
+                  New here? Create Account
+                </Text>
+              </TouchableOpacity>
+            </>
+          )}
         </View>
       </View>
 
@@ -265,7 +334,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#7c3aed",
   },
-  signInButtonText: {
+  buttonText: {
     fontSize: 16,
     fontWeight: "600",
     color: "white",

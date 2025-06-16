@@ -21,8 +21,12 @@ const MAPPING = {
   'chart.line.uptrend.xyaxis': 'show-chart',
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
+  'chevron.left': 'chevron-left',
   'chevron.right': 'chevron-right',
-  'gearshape': 'settings',
+  'square.and.arrow.down': 'file-download',
+  'xmark': 'close',
+  'rectangle.portrait.and.arrow.right': 'exit-to-app',
+  'arrow.left': 'arrow-back',
 } as IconMapping;
 
 /**

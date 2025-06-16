@@ -7,10 +7,11 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { supabase } from '@/lib/supabase';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 import { Session } from '@supabase/supabase-js';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { IconSymbol } from '../components/ui/IconSymbol';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 
@@ -19,22 +20,68 @@ function MainApp() {
   const { colors } = useTheme();
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { hasCompletedOnboarding, completeOnboarding, isLoading: onboardingLoading } = useOnboarding();
 
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) console.error('Error signing out:', error.message);
+    setShowDropdown(false);
   };
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+  const handleAccountPress = () => {
+    router.push('/account');
+    setShowDropdown(false);
+  };
+
+  const handleSettingsPress = () => {
+    router.push('/settings');
+    setShowDropdown(false);
+  };
+
+  const toggleDropdown = () => {
+    setShowDropdown(!showDropdown);
+  };
+
+  const closeDropdown = () => {
+    setShowDropdown(false);
+  };
+
+  const fetchProfile = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('avatar_url')
+        .eq('id', userId)
+        .single();
+
+      if (error) throw error;
+      if (data?.avatar_url) {
+        setAvatarUrl(data.avatar_url);
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
+
+  useEffect(() => {    supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
+      if (session?.user?.id) {
+        fetchProfile(session.user.id);
+      }
       setSessionLoading(false);
+      if (session?.user?.id) {
+        fetchProfile(session.user.id);
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setSessionLoading(false);
+      if (session?.user?.id) {
+        fetchProfile(session.user.id);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -58,6 +105,9 @@ function MainApp() {
   // User is authenticated and has completed onboarding
   return (
     <NavigationThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {showDropdown && (
+        <Pressable style={styles.overlay} onPress={closeDropdown} />
+      )}
       <Stack>
         <Stack.Screen 
           name="(tabs)" 
@@ -73,42 +123,174 @@ function MainApp() {
               fontWeight: 'bold',
             },
             headerRight: () => (
-              <TouchableOpacity style={[
-                styles.signOutButton, 
-                { 
-                  backgroundColor: colors.primary, 
-                  shadowColor: colors.primary,
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.3,
-                  shadowRadius: 4,
-                  elevation: 4,
-                }
-              ]} onPress={handleSignOut}>
-                <Text style={styles.signOutText}>Sign Out</Text>
-              </TouchableOpacity>
+              <View style={styles.headerRightContainer}>
+                <TouchableOpacity 
+                  style={[
+                    styles.profileButton, 
+                    { 
+                      backgroundColor: colors.primary,
+                      shadowColor: colors.primary,
+                      shadowOffset: { width: 0, height: 2 },
+                      shadowOpacity: 0.3,
+                      shadowRadius: 4,
+                      elevation: 4,
+                    }
+                  ]} 
+                  onPress={toggleDropdown}
+                  activeOpacity={0.7}
+                >
+                  {avatarUrl ? (
+                    <Image 
+                      source={{ uri: avatarUrl }}
+                      style={styles.profileImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text style={styles.profileInitial}>
+                      {session?.user?.email?.charAt(0).toUpperCase() || 'U'}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             ),
+          }} 
+        />
+        <Stack.Screen 
+          name="account" 
+          options={{ 
+            headerShown: false,
           }} 
         />
         <Stack.Screen name="+not-found" />
       </Stack>
+      
+      {showDropdown && (
+        <View style={[
+          styles.dropdown,
+          {
+            backgroundColor: colors.cardBackground,
+            shadowColor: colors.primary,
+            borderColor: colors.primaryLight,
+          }
+        ]}>
+          {/* Arrow pointing to profile button */}
+          <View style={[styles.arrow, { borderBottomColor: colors.cardBackground }]} />
+          
+          <TouchableOpacity 
+            style={[styles.dropdownItem, { borderBottomColor: colors.primaryLight }]}
+            onPress={handleAccountPress}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownItemContent}>
+              <IconSymbol name="person" size={16} color={colors.text} />
+              <Text style={[styles.dropdownText, { color: colors.text }]}>Account</Text>
+            </View>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.dropdownItem, { borderBottomColor: colors.primaryLight }]}
+            onPress={handleSettingsPress}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownItemContent}>
+              <IconSymbol name="cog" size={16} color={colors.text} />
+              <Text style={[styles.dropdownText, { color: colors.text }]}>Settings</Text>
+            </View>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.dropdownItem}
+            onPress={handleSignOut}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownItemContent}>
+              <IconSymbol name="rectangle.portrait.and.arrow.right" size={16} color={colors.warning} />
+              <Text style={[styles.dropdownText, { color: colors.warning }]}>Sign Out</Text>
+            </View>
+          </TouchableOpacity>
+        </View>
+      )}
+      
       <StatusBar style="auto" />
     </NavigationThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
-  signOutButton: {
+  profileImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'transparent',
+    zIndex: 999,
+  },
+  headerRightContainer: {
     marginRight: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 12,
+  },  profileButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  signOutText: {
+  profileImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
+  },
+  profileInitial: {
     color: 'white',
-    fontWeight: '600',
-    fontSize: 14,
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  dropdown: {
+    position: 'absolute',
+    top: 90, // Position below header
+    right: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 20,
+    minWidth: 160,
+    zIndex: 1000,
+    overflow: 'visible',
+  },
+  arrow: {
+    position: 'absolute',
+    top: -8,
+    right: 20,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 8,
+    borderRightWidth: 8,
+    borderBottomWidth: 8,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    zIndex: 1001,
+  },
+  dropdownItem: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  dropdownItemContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  dropdownText: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginLeft: 8,
   },
 });
 

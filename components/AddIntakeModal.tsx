@@ -12,6 +12,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { FoodItem, getAllFoodItems, registerIntake, searchFoodItems, trackLogFoodPressed } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
+import { IconSymbol } from './ui/IconSymbol';
 
 interface CartItem extends FoodItem {
   quantity: number;
@@ -310,7 +311,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
                           style={[styles.removeButton, { backgroundColor: colors.warning + '20' }]}
                           onPress={() => removeFromTotalItemsToAdd(item.id)}
                         >
-                          <Text style={[styles.removeButtonText, { color: colors.warning }]}>✕</Text>
+                          <IconSymbol name="xmark" size={12} color={colors.warning} />
                         </TouchableOpacity>
                       </View>
                     </View>
