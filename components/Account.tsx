@@ -1,3 +1,4 @@
+import { useTheme } from "@/contexts/ThemeContext"
 import { supabase, verifyStorageAccess } from "@/lib/supabase"
 import { Session } from "@supabase/supabase-js"
 import { decode } from 'base64-arraybuffer'
@@ -5,7 +6,8 @@ import * as ImagePicker from 'expo-image-picker'
 import { useEffect, useState } from "react"
 import { Alert, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
 
-export default function Account({ session }: { session: Session }) {  const [loading, setLoading] = useState(true)
+export default function Account({ session }: { session: Session }) {
+  const { colors } = useTheme();const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [username, setUsername] = useState('')
   const [fullName, setFullName] = useState('')
@@ -211,10 +213,16 @@ export default function Account({ session }: { session: Session }) {  const [loa
     } finally {
       setLoading(false)
     }
-  }
-  return (<View style={styles.container}><View style={styles.header}><TouchableOpacity 
+  }  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={styles.header}>
+        <TouchableOpacity 
           style={styles.avatarContainer} 
-          onPress={uploadAvatar}          disabled={uploading}>{avatarUrl ? (            <>
+          onPress={uploadAvatar}
+          disabled={uploading}
+        >
+          {avatarUrl ? (
+            <>
               <Image 
                 source={{ uri: avatarUrl }}
                 style={[styles.avatar, { opacity: uploading ? 0.5 : 1 }]}
@@ -228,34 +236,85 @@ export default function Account({ session }: { session: Session }) {  const [loa
               />
               {uploading && (
                 <View style={[styles.avatar, styles.uploadingOverlay]}>
-                  <Text style={styles.uploadingText}>Uploading...</Text>
+                  <Text style={[styles.uploadingText, { color: colors.text }]}>Uploading...</Text>
                 </View>
               )}
             </>
-          ) : (<View style={styles.avatarPlaceholder}><Text style={styles.avatarPlaceholderText}>
+          ) : (
+            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.cardBackground }]}>
+              <Text style={[styles.avatarPlaceholderText, { color: colors.textSecondary }]}>
                 {fullName?.[0]?.toUpperCase() || username?.[0]?.toUpperCase() || '?'}
-              </Text></View>)}<View style={styles.editAvatarBadge}><Text style={styles.editAvatarText}>
+              </Text>
+            </View>
+          )}
+          <View style={[styles.editAvatarBadge, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.editAvatarText, { color: '#FFFFFF' }]}>
               {uploading ? 'Uploading...' : 'Edit'}
-            </Text></View></TouchableOpacity><View style={styles.profileInfo}><Text style={styles.usernameTitle}>@{username}</Text>
-          {fullName ? <Text style={styles.fullName}>{fullName}</Text> : null}</View></View><View style={styles.form}><View style={styles.section}><Text style={styles.label}>Username</Text><TextInput
-            style={styles.input}
+            </Text>
+          </View>
+        </TouchableOpacity>
+        
+        <View style={styles.profileInfo}>
+          <Text style={[styles.usernameTitle, { color: colors.text }]}>@{username}</Text>
+          {fullName ? <Text style={[styles.fullName, { color: colors.textSecondary }]}>{fullName}</Text> : null}
+        </View>
+      </View>
+
+      <View style={[styles.form, { backgroundColor: colors.cardBackground }]}>
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: colors.text }]}>Username</Text>
+          <TextInput
+            style={[styles.input, { 
+              backgroundColor: colors.background,
+              borderColor: colors.textSecondary + '20',
+              color: colors.text
+            }]}
             value={username}
             onChangeText={setUsername}
             placeholder="Choose a username"
-            placeholderTextColor="#9ca3af"
-            autoCapitalize="none"/></View><View style={styles.section}><Text style={styles.label}>Full Name</Text><TextInput
-            style={styles.input}
+            placeholderTextColor={colors.textSecondary}
+            autoCapitalize="none"
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.label, { color: colors.text }]}>Full Name</Text>
+          <TextInput
+            style={[styles.input, { 
+              backgroundColor: colors.background,
+              borderColor: colors.textSecondary + '20',
+              color: colors.text
+            }]}
             value={fullName}
             onChangeText={setFullName}
             placeholder="Enter your full name"
-            placeholderTextColor="#9ca3af"/></View></View><View style={styles.buttonContainer}><TouchableOpacity
-          style={[styles.button, styles.updateButton]}
+            placeholderTextColor={colors.textSecondary}
+          />
+        </View>
+      </View>
+
+      <View style={styles.buttonContainer}>
+        <TouchableOpacity
+          style={[
+            styles.button,
+            styles.updateButton,
+            { backgroundColor: colors.primary }
+          ]}
           onPress={() => updateProfile({ username, full_name: fullName, avatar_url: avatarUrl })}
-          disabled={loading}><Text style={styles.buttonText}>
-            {loading ? 'Updating...' : 'Update Profile'}
-          </Text></TouchableOpacity><TouchableOpacity
+          disabled={loading}
+        >
+          <Text style={[styles.buttonText, { color: '#FFFFFF' }]}>
+            {loading ? 'Loading ...' : 'Update Profile'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
           style={[styles.button, styles.signOutButton]}
-          onPress={() => supabase.auth.signOut()}><Text style={[styles.buttonText, styles.signOutText]}>Sign Out</Text></TouchableOpacity></View></View>)
+          onPress={() => supabase.auth.signOut()}>
+          <Text style={[styles.buttonText, styles.signOutText]}>Sign Out</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  )
 }
 
 const styles = StyleSheet.create({
