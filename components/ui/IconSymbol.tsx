@@ -26,6 +26,7 @@ const MAPPING = {
   'square.and.arrow.down': 'file-download',
   'xmark': 'close',
   'rectangle.portrait.and.arrow.right': 'exit-to-app',
+  'arrow.left': 'arrow-back',
 } as IconMapping;
 
 /**

@@ -10,7 +10,7 @@ import { Session } from '@supabase/supabase-js';
 import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { IconSymbol } from '../components/ui/IconSymbol';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
@@ -21,6 +21,7 @@ function MainApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { hasCompletedOnboarding, completeOnboarding, isLoading: onboardingLoading } = useOnboarding();
 
   const handleSignOut = async () => {
@@ -34,6 +35,11 @@ function MainApp() {
     setShowDropdown(false);
   };
 
+  const handleSettingsPress = () => {
+    router.push('/settings');
+    setShowDropdown(false);
+  };
+
   const toggleDropdown = () => {
     setShowDropdown(!showDropdown);
   };
@@ -42,15 +48,40 @@ function MainApp() {
     setShowDropdown(false);
   };
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+  const fetchProfile = async (userId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('avatar_url')
+        .eq('id', userId)
+        .single();
+
+      if (error) throw error;
+      if (data?.avatar_url) {
+        setAvatarUrl(data.avatar_url);
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error);
+    }
+  };
+
+  useEffect(() => {    supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
+      if (session?.user?.id) {
+        fetchProfile(session.user.id);
+      }
       setSessionLoading(false);
+      if (session?.user?.id) {
+        fetchProfile(session.user.id);
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setSessionLoading(false);
+      if (session?.user?.id) {
+        fetchProfile(session.user.id);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -108,9 +139,17 @@ function MainApp() {
                   onPress={toggleDropdown}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.profileInitial}>
-                    {session?.user?.email?.charAt(0).toUpperCase() || 'U'}
-                  </Text>
+                  {avatarUrl ? (
+                    <Image 
+                      source={{ uri: avatarUrl }}
+                      style={styles.profileImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Text style={styles.profileInitial}>
+                      {session?.user?.email?.charAt(0).toUpperCase() || 'U'}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               </View>
             ),
@@ -149,6 +188,17 @@ function MainApp() {
           </TouchableOpacity>
           
           <TouchableOpacity 
+            style={[styles.dropdownItem, { borderBottomColor: colors.primaryLight }]}
+            onPress={handleSettingsPress}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownItemContent}>
+              <IconSymbol name="cog" size={16} color={colors.text} />
+              <Text style={[styles.dropdownText, { color: colors.text }]}>Settings</Text>
+            </View>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
             style={styles.dropdownItem}
             onPress={handleSignOut}
             activeOpacity={0.7}
@@ -167,6 +217,11 @@ function MainApp() {
 }
 
 const styles = StyleSheet.create({
+  profileImage: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+  },
   overlay: {
     position: 'absolute',
     top: 0,
@@ -178,13 +233,18 @@ const styles = StyleSheet.create({
   },
   headerRightContainer: {
     marginRight: 16,
-  },
-  profileButton: {
+  },  profileButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  profileImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 20,
   },
   profileInitial: {
     color: 'white',

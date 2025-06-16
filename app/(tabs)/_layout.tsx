@@ -62,22 +62,12 @@ export default function TabLayout() {
             <IconSymbol size={28} name="chart.line.uptrend.xyaxis" color={color} />
           ),
         }}
-      />
-      <Tabs.Screen
+      />      <Tabs.Screen
         name="streaks"
         options={{
           title: 'Streaks',
           tabBarIcon: ({ color }) => (
             <IconSymbol size={28} name="flame.fill" color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: 'Settings',
-          tabBarIcon: ({ color }) => (
-            <IconSymbol size={28} name="gearshape" color={color} />
           ),
         }}
       />

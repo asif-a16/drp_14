@@ -7,7 +7,7 @@ const supabase = createClient(
   process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "",
   {
     auth: {
-      storage: AsyncStorage,
+      storage: AsyncStorage as any,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
@@ -772,6 +772,75 @@ async function debugShowRealAnalytics(): Promise<{ success: boolean; message: st
         suggestion: 'Check database connection and user permissions'
       }
     };
+  }
+}
+
+// Initialize storage bucket for avatars
+export async function initializeStorage() {
+  try {
+    // Try to get bucket info first
+    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
+    
+    if (bucketsError) {
+      console.error('Error listing buckets:', bucketsError)
+      return
+    }
+
+    const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
+    
+    if (!avatarBucket) {
+      // Create the avatars bucket if it doesn't exist
+      const { data, error } = await supabase.storage.createBucket('avatars', {
+        public: true,
+        fileSizeLimit: 5242880, // 5MB in bytes
+      })
+      
+      if (error) {
+        console.error('Error creating bucket:', error)
+        return
+      }
+      
+      console.log('Successfully created avatars bucket')
+    } else {
+      console.log('Avatars bucket already exists')
+    }
+  } catch (error) {
+    console.error('Error initializing storage:', error)
+  }
+}
+
+// Helper function to verify storage access
+export async function verifyStorageAccess() {
+  try {
+    // List buckets to verify access
+    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
+    
+    if (bucketsError) {
+      console.error('Storage access error:', bucketsError)
+      return false
+    }
+
+    const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
+    if (!avatarBucket) {
+      console.error('Avatars bucket not found!')
+      return false
+    }
+
+    // Try to list files in the avatars bucket to verify permissions
+    const { data: files, error: filesError } = await supabase.storage
+      .from('avatars')
+      .list()
+
+    if (filesError) {
+      console.error('Cannot access avatars bucket:', filesError)
+      return false
+    }
+
+    console.log('Storage access verified successfully')
+    return true
+  } catch (error) {
+    console.error('Error verifying storage access:', error)
+    return false
   }
 }
 
