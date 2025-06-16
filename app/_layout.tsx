@@ -35,6 +35,11 @@ function MainApp() {
     setShowDropdown(false);
   };
 
+  const handleSettingsPress = () => {
+    router.push('/(tabs)/settings');
+    setShowDropdown(false);
+  };
+
   const toggleDropdown = () => {
     setShowDropdown(!showDropdown);
   };
@@ -179,6 +184,17 @@ function MainApp() {
             <View style={styles.dropdownItemContent}>
               <IconSymbol name="person" size={16} color={colors.text} />
               <Text style={[styles.dropdownText, { color: colors.text }]}>Account</Text>
+            </View>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={[styles.dropdownItem, { borderBottomColor: colors.primaryLight }]}
+            onPress={handleSettingsPress}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownItemContent}>
+              <IconSymbol name="cog" size={16} color={colors.text} />
+              <Text style={[styles.dropdownText, { color: colors.text }]}>Settings</Text>
             </View>
           </TouchableOpacity>
           
