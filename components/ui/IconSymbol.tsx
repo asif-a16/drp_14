@@ -27,6 +27,7 @@ const MAPPING = {
   'xmark': 'close',
   'rectangle.portrait.and.arrow.right': 'exit-to-app',
   'arrow.left': 'arrow-back',
+  'person.2.fill': 'group',
 } as IconMapping;
 
 /**
