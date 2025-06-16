@@ -36,7 +36,7 @@ function MainApp() {
   };
 
   const handleSettingsPress = () => {
-    router.push('/(tabs)/settings');
+    router.push('/settings');
     setShowDropdown(false);
   };
 
