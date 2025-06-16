@@ -214,8 +214,8 @@ export default function Account({ session }: { session: Session }) {
       setLoading(false)
     }
   }  return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}> 
+      <View style={[styles.header, { backgroundColor: colors.cardBackground, borderBottomColor: colors.textSecondary + '20' }]}> 
         <TouchableOpacity 
           style={styles.avatarContainer} 
           onPress={uploadAvatar}
