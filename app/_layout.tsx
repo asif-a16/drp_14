@@ -15,6 +15,11 @@ import { IconSymbol } from '../components/ui/IconSymbol';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 
+const addTimestampToUrl = (url: string) => {
+  const timestamp = new Date().getTime();
+  return `${url}?t=${timestamp}`;
+};
+
 function MainApp() {
   const colorScheme = useColorScheme();
   const { colors } = useTheme();
@@ -56,9 +61,8 @@ function MainApp() {
         .eq('id', userId)
         .single();
 
-      if (error) throw error;
-      if (data?.avatar_url) {
-        setAvatarUrl(data.avatar_url);
+      if (error) throw error;      if (data?.avatar_url) {
+        setAvatarUrl(addTimestampToUrl(data.avatar_url));
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -139,10 +143,9 @@ function MainApp() {
                   ]} 
                   onPress={toggleDropdown}
                   activeOpacity={0.7}
-                >
-                  {avatarUrl ? (
+                >                  {avatarUrl ? (
                     <Image 
-                      source={{ uri: avatarUrl }}
+                      source={{ uri: avatarUrl }} // No need to add timestamp here as it's already in the URL
                       style={styles.profileImage}
                       resizeMode="cover"
                     />
