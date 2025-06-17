@@ -775,75 +775,336 @@ async function debugShowRealAnalytics(): Promise<{ success: boolean; message: st
   }
 }
 
-// Initialize storage bucket for avatars
-export async function initializeStorage() {
-  try {
-    // Try to get bucket info first
-    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
-    
-    if (bucketsError) {
-      console.error('Error listing buckets:', bucketsError)
-      return
-    }
+// Badge types and definitions
+interface BadgeDefinition {
+  days: number;
+  title: string;
+  description: string;
+  emoji: string;
+  category: 'starter' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'milestone' | 'legendary';
+}
 
-    const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
+interface StoredBadge {
+  user_id: string;
+  badge: string;  // This is the title of the badge
+  date: string;   // ISO date string
+}
+
+// Badge definitions map - maps badge titles to their full definitions
+const BADGE_DEFINITIONS: { [key: string]: BadgeDefinition } = {
+  'First Step': { days: 1, title: 'First Step', description: 'Log your very first meal', emoji: '👶', category: 'starter' },
+  'Getting Started': { days: 3, title: 'Getting Started', description: 'Three days of tracking', emoji: '🌿', category: 'starter' },
+  'Work Week': { days: 5, title: 'Work Week', description: 'Five days of dedication', emoji: '💼', category: 'starter' },
+  'Week Warrior': { days: 7, title: 'Week Warrior', description: 'One full week of tracking', emoji: '🏆', category: 'weekly' },
+  'Two Week Champion': { days: 14, title: 'Two Week Champion', description: 'Fortnight of dedication', emoji: '👑', category: 'weekly' },
+  'Three Weeks': { days: 21, title: 'Three Weeks', description: 'Habit formation complete', emoji: '🧠', category: 'weekly' },
+  'February Complete': { days: 28, title: 'February Complete', description: 'Leap year or not', emoji: '📅', category: 'weekly' },
+  'January Champion': { days: 31, title: 'January Champion', description: 'Longest month mastered', emoji: '🎊', category: 'monthly' }
+  // Add more badges as needed
+};
+
+// Function to transform a stored badge into a full badge definition with achievement date
+function transformBadge(storedBadge: StoredBadge): BadgeDefinition & { date_achieved: string } {
+  const definition = BADGE_DEFINITIONS[storedBadge.badge];
+  if (!definition) {
+    throw new Error(`Unknown badge: ${storedBadge.badge}`);
+  }
+  return {
+    ...definition,
+    date_achieved: storedBadge.date
+  };
+}
+
+// Function to get all badges for the current user
+async function getUserBadges(): Promise<(BadgeDefinition & { date_achieved: string })[]> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { data, error } = await supabase
+    .from('badges')
+    .select('*')
+    .eq('user_id', user.id);
+
+  if (error) throw error;
+
+  return (data || []).map(badge => transformBadge(badge as StoredBadge));
+}
+
+// Function to check if a user has a specific badge
+async function hasBadge(badgeTitle: string): Promise<boolean> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { data, error } = await supabase
+    .from('badges')
+    .select('*')
+    .eq('user_id', user.id)
+    .eq('badge', badgeTitle)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return !!data;
+}
+
+// Function to award a badge to a user
+async function awardBadge(badgeTitle: string): Promise<void> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  // Check if badge exists in definitions
+  if (!BADGE_DEFINITIONS[badgeTitle]) {
+    throw new Error(`Unknown badge: ${badgeTitle}`);
+  }
+
+  // Don't award if user already has this badge
+  const hasExisting = await hasBadge(badgeTitle);
+  if (hasExisting) return;
+
+  // Award the badge
+  const { error } = await supabase
+    .from('badges')
+    .insert({
+      user_id: user.id,
+      badge: badgeTitle,
+      date: new Date().toISOString().split('T')[0] // Store just the date portion
+    });
+
+  if (error) throw error;
+}
+
+// Function to like a badge
+async function likeBadge(userId: string, badge: string, date: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('like_badge', {
+      p_badge_owner_id: userId,
+      p_badge: badge,
+      p_badge_date: date
+    });
     
-    if (!avatarBucket) {
-      // Create the avatars bucket if it doesn't exist
-      const { data, error } = await supabase.storage.createBucket('avatars', {
-        public: true,
-        fileSizeLimit: 5242880, // 5MB in bytes
-      })
-      
-      if (error) {
-        console.error('Error creating bucket:', error)
-        return
+    if (error) throw error;
+    return !!data; // returns true if the like was added, false if already liked
+  } catch (error) {
+    console.error('Error liking badge:', error);
+    throw error;
+  }
+}
+
+// Function to unlike a badge
+async function unlikeBadge(userId: string, badge: string, date: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('unlike_badge', {
+      p_badge_owner_id: userId,
+      p_badge: badge,
+      p_badge_date: date
+    });
+    
+    if (error) throw error;
+    return !!data; // returns true if the like was removed, false if it wasn't liked
+  } catch (error) {
+    console.error('Error unliking badge:', error);
+    throw error;
+  }
+}
+
+// Function to check if a user has liked a specific badge
+async function hasLikedBadge(ownerId: string, badge: string, date: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('has_liked_badge', {
+      p_badge_owner_id: ownerId,
+      p_badge: badge,
+      p_badge_date: date
+    });
+    
+    if (error) throw error;
+    return !!data;
+  } catch (error) {
+    console.error('Error checking if badge is liked:', error);
+    throw error;
+  }
+}
+
+// Function to check and award badges based on streak
+async function checkAndAwardBadges(streak: number): Promise<(BadgeDefinition & { date_achieved: string })[]> {
+  const newBadges: (BadgeDefinition & { date_achieved: string })[] = [];
+
+  // Get all badges that should be awarded for this streak
+  const badgesToCheck = Object.values(BADGE_DEFINITIONS)
+    .filter(def => def.days <= streak)
+    .map(def => def.title);
+
+  for (const badgeTitle of badgesToCheck) {
+    const hasThisBadge = await hasBadge(badgeTitle);
+    if (!hasThisBadge) {
+      await awardBadge(badgeTitle);
+      newBadges.push({
+        ...BADGE_DEFINITIONS[badgeTitle],
+        date_achieved: new Date().toISOString().split('T')[0]
+      });
+    }
+  }
+
+  return newBadges;
+}
+
+// Subscribe to user_stats changes to check for new badges when streaks update
+async function subscribeToStreakUpdates(onUpdate: (streak: number) => void): Promise<() => void> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  // Subscribe to changes in user_stats for this user
+  const subscription = supabase
+    .channel('user_stats_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'user_stats',
+        filter: `user_id=eq.${user.id}`
+      },
+      async (payload: any) => {
+        // Check if streak or max_streak changed
+        const newStreak = payload.new.streak || 0;
+        const newMaxStreak = payload.new.max_streak || 0;
+        const maxStreakToCheck = Math.max(newStreak, newMaxStreak);
+        
+        // Check for new badges based on the new streak values
+        if (maxStreakToCheck > 0) {
+          await checkAndAwardBadges(maxStreakToCheck);
+          onUpdate(maxStreakToCheck);
+        }
       }
-      
-      console.log('Successfully created avatars bucket')
-    } else {
-      console.log('Avatars bucket already exists')
-    }
-  } catch (error) {
-    console.error('Error initializing storage:', error)
-  }
+    )
+    .subscribe();
+
+  // Return an unsubscribe function
+  return () => {
+    subscription.unsubscribe();
+  };
 }
 
-// Helper function to verify storage access
-export async function verifyStorageAccess() {
-  try {
-    // List buckets to verify access
-    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
-    
-    if (bucketsError) {
-      console.error('Storage access error:', bucketsError)
-      return false
-    }
+// Function to get friend badge activity
+async function getFriendBadgeActivity(): Promise<Array<{
+  username: string;
+  badge: string;
+  date: string;
+  badge_info: BadgeDefinition;
+  user_id: string;
+  likes: number;
+}>> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
 
-    const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
-    if (!avatarBucket) {
-      console.error('Avatars bucket not found!')
-      return false
-    }
+  if (userError || !user) throw userError || new Error("User not logged in");
 
-    // Try to list files in the avatars bucket to verify permissions
-    const { data: files, error: filesError } = await supabase.storage
-      .from('avatars')
-      .list()
+  // Get all accepted friends
+  const { data: friends, error: friendsError } = await supabase
+    .from('friends')
+    .select('user_id, friend_id')
+    .eq('is_accepted', true)
+    .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
 
-    if (filesError) {
-      console.error('Cannot access avatars bucket:', filesError)
-      return false
-    }
+  if (friendsError) throw friendsError;
+  if (!friends) return [];
 
-    console.log('Storage access verified successfully')
-    return true
-  } catch (error) {
-    console.error('Error verifying storage access:', error)
-    return false
-  }
+  // Get friend IDs (excluding current user)
+  const friendIds = friends
+    .map(f => f.user_id === user.id ? f.friend_id : f.user_id)
+    .filter(Boolean);
+
+  if (friendIds.length === 0) return [];
+  // Get badge activity for all friends
+  const { data: badgeActivity, error: badgeError } = await supabase
+    .from('badges')
+    .select('*')
+    .in('user_id', friendIds)
+    .order('date', { ascending: false })
+    .order('badge', { ascending: true })
+    .order('user_id', { ascending: true });
+
+  if (badgeError) throw badgeError;
+  if (!badgeActivity) return [];
+
+  // Get usernames for each user_id
+  const userIds = [...new Set(badgeActivity.map(b => b.user_id))];
+  const { data: profiles, error: profilesError } = await supabase
+    .from('profiles')
+    .select('id, username')
+    .in('id', userIds);
+
+  if (profilesError) throw profilesError;
+  if (!profiles) return [];
+
+  // Create a map of user_id to username for quick lookup
+  const usernameMap = Object.fromEntries(
+    profiles.map(p => [p.id, p.username])
+  );
+  // Get like status for each badge
+  const enrichedActivity = await Promise.all(
+    badgeActivity.map(async (activity: any) => {
+      const hasLiked = await hasLikedBadge(
+        activity.user_id,
+        activity.badge,
+        activity.date
+      );
+
+      return {
+        username: usernameMap[activity.user_id] || 'Unknown User',
+        badge: activity.badge,
+        date: activity.date,
+        badge_info: BADGE_DEFINITIONS[activity.badge],
+        user_id: activity.user_id,
+        likes: activity.likes || 0,
+        hasLiked
+      };
+    })
+  );
+
+  return enrichedActivity;
 }
 
-export { checkUserDataPermissions, createOrUpdateUserDataRecord, debugShowRealAnalytics, debugUpdateUserMetrics, deleteIntake, formatDateString, getAllFoodItems, getAllIntakes, getPastPoints, getTodayDateString, getUserAnalytics, getUserPoints, getUserStreak, registerIntake, searchFoodItems, supabase, trackLogFoodPressed, trackScreenDuration, updateIntake, validateUserDataTable };
-export type { FoodItem, IntakeData, IntakeItem, PastPointsData, UserData, UserPoints };
+export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, hasLikedBadge, likeBadge, subscribeToStreakUpdates, unlikeBadge };
+export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData, StoredBadge, UserData, UserPoints };
+
+  export {
+    checkUserDataPermissions,
+    createOrUpdateUserDataRecord,
+    debugShowRealAnalytics,
+    debugUpdateUserMetrics,
+    deleteIntake,
+    formatDateString,
+    getAllFoodItems,
+    getAllIntakes,
+    getPastPoints,
+    getTodayDateString,
+    getUserAnalytics,
+    getUserPoints,
+    getUserStreak,
+    registerIntake,
+    searchFoodItems,
+    supabase,
+    trackLogFoodPressed,
+    trackScreenDuration,
+    updateIntake,
+    validateUserDataTable
+  };
 

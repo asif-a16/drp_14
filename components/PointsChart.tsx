@@ -32,7 +32,7 @@ export default function PointsChart({
   currentDayPoints,
 }: PointsChartProps) {
   const { colors } = useTheme();
-  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("30D");
+  const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("7D");
 
   // Show empty state only if we have no past data AND no current day points data at all
   if (data.length === 0 && currentDayPoints === undefined) {
