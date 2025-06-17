@@ -1,7 +1,8 @@
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getFriendBadgeActivity, likeBadge, supabase, unlikeBadge } from '@/lib/supabase';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 interface Profile {
@@ -62,6 +63,7 @@ export default function SocialsScreen() {
   const [userId, setUserId] = useState<string | null>(null);
   const [pendingRequests, setPendingRequests] = useState<FriendRequest[]>([]);
   const [acceptedFriends, setAcceptedFriends] = useState<FriendRequest[]>([]);
+  const refreshIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -403,21 +405,65 @@ export default function SocialsScreen() {
     }
   }
 
+  const fetchActivityFeed = async () => {
+    if (selected === 'activity') {
+      try {
+        const activity = await getFriendBadgeActivity();
+        setActivityFeed(activity as any);
+      } catch (error) {
+        console.error('Error fetching activity feed:', error);
+      }
+    }
+  };
+
   useEffect(() => {
     // Fetch activity feed when component mounts or selected tab changes
-    const fetchActivityFeed = async () => {
+    fetchActivityFeed();
+    
+    // Clear any existing interval when tab changes
+    if (refreshIntervalRef.current) {
+      clearInterval(refreshIntervalRef.current);
+      refreshIntervalRef.current = null;
+    }
+  }, [selected]);
+
+  // Add useFocusEffect to refresh data when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      console.log('Socials screen focused, refreshing activity feed');
+      
+      // Refresh activity feed when screen is focused
       if (selected === 'activity') {
-        try {
-          const activity = await getFriendBadgeActivity();
-          setActivityFeed(activity as any);
-        } catch (error) {
-          console.error('Error fetching activity feed:', error);
+        fetchActivityFeed();
+      }
+      
+      // Set up periodic refresh every 30 seconds when screen is active
+      if (selected === 'activity') {
+        refreshIntervalRef.current = setInterval(() => {
+          console.log('Periodic refresh of activity feed');
+          fetchActivityFeed();
+        }, 30000); // Refresh every 30 seconds
+      }
+      
+      return () => {
+        // Clear interval when screen loses focus
+        if (refreshIntervalRef.current) {
+          clearInterval(refreshIntervalRef.current);
+          refreshIntervalRef.current = null;
         }
+      };
+    }, [selected])
+  );
+
+  // Cleanup interval on component unmount
+  useEffect(() => {
+    return () => {
+      if (refreshIntervalRef.current) {
+        clearInterval(refreshIntervalRef.current);
+        refreshIntervalRef.current = null;
       }
     };
-
-    fetchActivityFeed();
-  }, [selected]);
+  }, []);
   const groupActivitiesByDate = (activities: BadgeActivity[]): GroupedActivity[] => {
     const groups: { [key: string]: BadgeActivity[] } = {};
     
@@ -454,26 +500,36 @@ export default function SocialsScreen() {
   };
 
   const renderActivity = () => {
-    if (activityFeed.length === 0) {
-      return (
-        <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
-          <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-            No recent activity from your friends.{'\n'}Add some friends to see their badges!
-          </Text>
-        </View>
-      );
-    }
-
-    const groupedActivities = groupActivitiesByDate(activityFeed);
-
     return (
       <ScrollView style={styles.activityScrollContainer} showsVerticalScrollIndicator={false}>
         <View style={styles.activityContainer}>
-          {groupedActivities.map(({ date, activities }) => (
-            <View key={date} style={[styles.dayCard, { backgroundColor: colors.cardBackground }]}>
-              <Text style={[styles.dayHeader, { color: colors.primary }]}>
-                {formatDate(date)}
+          {/* Refresh Button */}
+          <TouchableOpacity
+            style={[styles.refreshButton, { 
+              backgroundColor: colors.primary,
+              shadowColor: colors.primary,
+            }]}
+            onPress={() => {
+              console.log('Manual refresh triggered');
+              fetchActivityFeed();
+            }}
+          >
+            <IconSymbol name="paperplane.fill" size={16} color="white" />
+            <Text style={[styles.refreshButtonText, { color: 'white' }]}>Refresh Feed</Text>
+          </TouchableOpacity>
+
+          {activityFeed.length === 0 ? (
+            <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
+              <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
+                No recent activity from your friends.{'\n'}Add some friends to see their badges!
               </Text>
+            </View>
+          ) : (
+            groupActivitiesByDate(activityFeed).map(({ date, activities }) => (
+              <View key={date} style={[styles.dayCard, { backgroundColor: colors.cardBackground }]}>
+                <Text style={[styles.dayHeader, { color: colors.primary }]}>
+                  {formatDate(date)}
+                </Text>
               {activities.map((activity, index) => (
                 <View 
                   key={`${activity.user_id}-${activity.badge}-${activity.date}-${index}`}
@@ -594,7 +650,8 @@ export default function SocialsScreen() {
               </View>
             ))}
           </View>
-        ))}
+        ))
+          )}
         </View>
       </ScrollView>
     );
@@ -1053,5 +1110,24 @@ const styles = StyleSheet.create({
   },
   addFriendScrollContainer: {
     flex: 1,
+  },
+  refreshButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#7c3aed',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    marginBottom: 16,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  refreshButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 8,
   },
 });

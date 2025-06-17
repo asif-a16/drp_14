@@ -7,7 +7,7 @@ import {
   View
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { deleteIntake, IntakeItem } from '../lib/supabase';
+import { deleteIntake, IntakeItem, registerIntake } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface ItemDetailsModalProps {
@@ -41,6 +41,33 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
 
   const handleDelete = () => {
     setShowConfirmDelete(true);
+  };
+
+  const handleLogAgain = async () => {
+    if (!item) return;
+
+    setError('');
+    setLoading(true);
+    
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      await registerIntake({
+        name: item.name,
+        points: item.points,
+        date: today,
+      });
+      showPopup('Food logged again successfully!', 'success');
+      setTimeout(() => {
+        hidePopup();
+        onDelete(); // This will trigger a refresh of the data
+        handleClose();
+      }, 1500);
+    } catch (error) {
+      console.error('Error logging food again:', error);
+      showPopup('Failed to log food again. Please try again.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const performDelete = async () => {
@@ -165,6 +192,19 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
                   onPress={handleClose}
                 >
                   <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>Close</Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  style={[styles.button, styles.logAgainButton, { 
+                    backgroundColor: colors.primary,
+                    shadowColor: colors.primary,
+                  }]}
+                  onPress={handleLogAgain}
+                  disabled={loading}
+                >
+                  <Text style={styles.logAgainButtonText}>
+                    {loading ? 'Logging...' : 'Log Again'}
+                  </Text>
                 </TouchableOpacity>
                 
                 <TouchableOpacity

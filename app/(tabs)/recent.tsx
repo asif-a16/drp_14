@@ -1,13 +1,13 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-    FlatList,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View
+  FlatList,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from "react-native";
 import CustomPopup from "../../components/CustomPopup";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
@@ -47,19 +47,22 @@ export default function RecentScreen() {
   // Track screen time using useFocusEffect for better accuracy
   useFocusEffect(
     useCallback(() => {
-      // Screen focused - start tracking
+      // Screen focused - start tracking and fetch data
       screenStartTime.current = Date.now();
-      console.log('Home screen focused, started tracking');
+      console.log('Recent screen focused, started tracking');
+      
+      // Fetch fresh data whenever the screen is focused
+      fetchData();
       
       return () => {
         // Screen unfocused - end tracking
         if (screenStartTime.current !== null) {
           const duration = Math.round((Date.now() - screenStartTime.current) / 1000);
-          console.log(`Home screen unfocused after ${duration} seconds`);
+          console.log(`Recent screen unfocused after ${duration} seconds`);
           
           // Only track if duration is reasonable
           if (duration > 0 && duration < 3600) { // 0 seconds to 1 hour
-            trackScreenDuration('homescreen', duration);
+            trackScreenDuration('recent', duration);
           }
           
           screenStartTime.current = null;

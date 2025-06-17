@@ -42,9 +42,12 @@ export default function HomeScreen() {
   // Track screen time using useFocusEffect for better accuracy
   useFocusEffect(
     useCallback(() => {
-      // Screen focused - start tracking
+      // Screen focused - start tracking and fetch data
       screenStartTime.current = Date.now();
       console.log('Home screen focused, started tracking');
+      
+      // Fetch fresh data whenever the screen is focused
+      fetchData();
       
       return () => {
         // Screen unfocused - end tracking
