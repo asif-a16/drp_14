@@ -84,3 +84,6 @@ yarn-error.*
 
 # supabase
 supabase
+
+# DRP
+survey/*
