@@ -321,7 +321,8 @@ export default function Account({ session }: { session: Session }) {
           disabled={uploading}
         >
           {avatarUrl ? (
-            <>              <Image 
+            <>
+              <Image 
                 source={{ uri: addTimestampToUrl(avatarUrl) }}
                 style={[styles.avatar, { opacity: uploading ? 0.5 : 1 }]}
                 onLoadStart={() => console.log('Avatar image loading started')}
@@ -341,7 +342,10 @@ export default function Account({ session }: { session: Session }) {
           ) : (
             <View style={[styles.avatarPlaceholder, { backgroundColor: colors.cardBackground }]}>
               <Text style={[styles.avatarPlaceholderText, { color: colors.textSecondary }]}>
-                {fullName?.[0]?.toUpperCase() || username?.[0]?.toUpperCase() || '?'}
+                {(() => {
+                  const firstChar = fullName?.charAt(0) || username?.charAt(0) || '?';
+                  return firstChar.toUpperCase();
+                })()}
               </Text>
             </View>
           )}
@@ -354,7 +358,7 @@ export default function Account({ session }: { session: Session }) {
         
         <View style={styles.profileInfo}>
           <Text style={[styles.usernameTitle, { color: colors.text }]}>@{username}</Text>
-          {fullName ? <Text style={[styles.fullName, { color: colors.textSecondary }]}>{fullName}</Text> : null}
+          {fullName && <Text style={[styles.fullName, { color: colors.textSecondary }]}>{fullName}</Text>}
         </View>
       </View>
 

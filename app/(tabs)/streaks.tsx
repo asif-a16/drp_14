@@ -1,10 +1,10 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useRef, useState } from "react";
 import {
-    ScrollView,
-    StyleSheet,
-    Text,
-    View
+  ScrollView,
+  StyleSheet,
+  Text,
+  View
 } from "react-native";
 import BadgeCollection from "../../components/BadgeCollection";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -69,24 +69,24 @@ export default function StreaksScreen() {
         }
       ]}>
         <Text style={styles.streakEmoji}>🔥</Text>
-        <Text style={[styles.streakNumber, { color: colors.primary }]}>{streakData.streak}</Text>
+        <Text style={[styles.streakNumber, { color: colors.primary }]}>{typeof streakData.streak === 'number' ? streakData.streak : '0'}</Text>
         <Text style={[styles.streakLabel, { color: colors.text }]}>
           Day{streakData.streak !== 1 ? 's' : ''} Streak
         </Text>
         <Text style={[styles.streakDescription, { color: colors.textSecondary }]}>
           Keep logging your meals to maintain your streak!
         </Text>
-        {streakData.maxStreak > streakData.streak && (
+        {streakData.maxStreak > streakData.streak ? (
           <Text style={[styles.maxStreakText, { color: colors.textSecondary }]}>
             Best streak: {streakData.maxStreak} days
           </Text>
-        )}
+        ) : null}
       </View>
 
       {/* Badge Collection */}
       <BadgeCollection 
-        currentStreak={streakData.streak} 
-        maxStreak={streakData.maxStreak} 
+        cs={streakData.streak} 
+        ms={streakData.maxStreak} 
       />
 
       {/* Streak Information */}

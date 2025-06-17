@@ -530,90 +530,101 @@ export default function SocialsScreen() {
                 <Text style={[styles.dayHeader, { color: colors.primary }]}>
                   {formatDate(date)}
                 </Text>
-              {activities.map((activity, index) => (
-                <View 
-                  key={`${activity.user_id}-${activity.badge}-${activity.date}-${index}`}
-                  style={[
-                    styles.activityCard,
-                    { backgroundColor: colors.background },
-                    index === activities.length - 1 && { marginBottom: 0 }
-                  ]}
-                >
-                  <View style={styles.activityHeader}>
-                    <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
-                    <View style={styles.activityInfo}>
-                      <Text style={[styles.username, { color: colors.primary }]}>
-                        {activity.username}
-                      </Text>
-                      <Text style={[styles.badgeText, { color: colors.text }]}>
-                        <Text>earned the </Text>
-                        <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text>
-                        <Text> badge!</Text>
-                      </Text>
+                {activities.map((activity, index) => (
+                  <View 
+                    key={`${activity.user_id}-${activity.badge}-${activity.date}-${index}`}
+                    style={[
+                      styles.activityCard,
+                      { backgroundColor: colors.background },
+                      index === activities.length - 1 && { marginBottom: 0 }
+                    ]}
+                  >
+                    <View style={styles.activityHeader}>
+                      <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
+                      <View style={styles.activityInfo}>
+                        <Text style={[styles.username, { color: colors.primary }]}>
+                          {activity.username}
+                        </Text>
+                        <Text style={[styles.badgeText, { color: colors.text }]}>
+                          <Text>earned the </Text>
+                          <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text>
+                          <Text> badge!</Text>
+                        </Text>
+                      </View>
                     </View>
-                  </View>
+                    
+                  <Text style={[styles.description, { color: colors.textSecondary }]}>
+                    {activity.badge_info.description}
+                  </Text>
                   
-                <Text style={[styles.description, { color: colors.textSecondary }]}>
-                  {activity.badge_info.description}
-                </Text>
-                
-                <TouchableOpacity
-                  style={[
-                    styles.likeButton, 
-                    { 
-                      backgroundColor: activity.hasLiked ? colors.primary : colors.cardBackground,
-                      borderColor: activity.hasLiked ? colors.primary : colors.textSecondary,
-                      opacity: activity.isLiking ? 0.5 : 1 
-                    }
-                  ]}
-                  onPress={async () => {
-                    if (activity.isLiking) return; // Prevent double-clicks
-
-                    try {
-                      // Set temporary loading state
-                      setActivityFeed(prev => prev.map(act => 
-                        act.user_id === activity.user_id && 
-                        act.badge === activity.badge && 
-                        act.date === activity.date
-                          ? { ...act, isLiking: true }
-                          : act
-                      ));
-
-                      let success;
-                      if (activity.hasLiked) {
-                        // Unlike the badge
-                        success = await unlikeBadge(activity.user_id, activity.badge, activity.date);
-                        if (success) {
-                          // Update locally first for immediate feedback
-                          setActivityFeed(prev => prev.map(act => 
-                            act.user_id === activity.user_id && 
-                            act.badge === activity.badge && 
-                            act.date === activity.date
-                              ? { ...act, likes: Math.max((act.likes || 0) - 1, 0), hasLiked: false, isLiking: false }
-                              : act
-                          ));
-                        }
-                      } else {
-                        // Like the badge
-                        success = await likeBadge(activity.user_id, activity.badge, activity.date);
-                        if (success) {
-                          // Update locally first for immediate feedback
-                          setActivityFeed(prev => prev.map(act => 
-                            act.user_id === activity.user_id && 
-                            act.badge === activity.badge && 
-                            act.date === activity.date
-                              ? { ...act, likes: (act.likes || 0) + 1, hasLiked: true, isLiking: false }
-                              : act
-                          ));
-                        }
+                  <TouchableOpacity
+                    style={[
+                      styles.likeButton, 
+                      { 
+                        backgroundColor: activity.hasLiked ? colors.primary : colors.cardBackground,
+                        borderColor: activity.hasLiked ? colors.primary : colors.textSecondary,
+                        opacity: activity.isLiking ? 0.5 : 1 
                       }
+                    ]}
+                    onPress={async () => {
+                      if (activity.isLiking) return; // Prevent double-clicks
 
-                      if (success) {
-                        // Then refresh from server in the background
-                        const updatedActivity = await getFriendBadgeActivity();
-                        setActivityFeed(updatedActivity as any);
-                      } else {
-                        // Reset loading state if action failed
+                      try {
+                        // Set temporary loading state
+                        setActivityFeed(prev => prev.map(act => 
+                          act.user_id === activity.user_id && 
+                          act.badge === activity.badge && 
+                          act.date === activity.date
+                            ? { ...act, isLiking: true }
+                            : act
+                        ));
+
+                        let success;
+                        if (activity.hasLiked) {
+                          // Unlike the badge
+                          success = await unlikeBadge(activity.user_id, activity.badge, activity.date);
+                          if (success) {
+                            // Update locally first for immediate feedback
+                            setActivityFeed(prev => prev.map(act => 
+                              act.user_id === activity.user_id && 
+                              act.badge === activity.badge && 
+                              act.date === activity.date
+                                ? { ...act, likes: Math.max((act.likes || 0) - 1, 0), hasLiked: false, isLiking: false }
+                                : act
+                            ));
+                          }
+                        } else {
+                          // Like the badge
+                          success = await likeBadge(activity.user_id, activity.badge, activity.date);
+                          if (success) {
+                            // Update locally first for immediate feedback
+                            setActivityFeed(prev => prev.map(act => 
+                              act.user_id === activity.user_id && 
+                              act.badge === activity.badge && 
+                              act.date === activity.date
+                                ? { ...act, likes: (act.likes || 0) + 1, hasLiked: true, isLiking: false }
+                                : act
+                            ));
+                          }
+                        }
+
+                        if (success) {
+                          // Then refresh from server in the background
+                          const updatedActivity = await getFriendBadgeActivity();
+                          setActivityFeed(updatedActivity as any);
+                        } else {
+                          // Reset loading state if action failed
+                          setActivityFeed(prev => prev.map(act => 
+                            act.user_id === activity.user_id && 
+                            act.badge === activity.badge && 
+                            act.date === activity.date
+                              ? { ...act, isLiking: false }
+                              : act
+                          ));
+                        }
+                      } catch (error) {
+                        console.error('Error toggling badge like:', error);
+                        // Reset loading state on error
                         setActivityFeed(prev => prev.map(act => 
                           act.user_id === activity.user_id && 
                           act.badge === activity.badge && 
@@ -622,33 +633,22 @@ export default function SocialsScreen() {
                             : act
                         ));
                       }
-                    } catch (error) {
-                      console.error('Error toggling badge like:', error);
-                      // Reset loading state on error
-                      setActivityFeed(prev => prev.map(act => 
-                        act.user_id === activity.user_id && 
-                        act.badge === activity.badge && 
-                        act.date === activity.date
-                          ? { ...act, isLiking: false }
-                          : act
-                      ));
-                    }
-                  }}
-                >
-                  <IconSymbol 
-                    size={16} 
-                    name="heart.fill" 
-                    color={activity.hasLiked ? '#fff' : colors.textSecondary}
-                  />
-                  <Text style={[
-                    styles.likeCount, 
-                    { color: activity.hasLiked ? '#fff' : colors.textSecondary }
-                  ]}>
-                    {activity.likes || 0}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ))}
+                    }}
+                  >
+                    <IconSymbol 
+                      size={16} 
+                      name="heart.fill" 
+                      color={activity.hasLiked ? '#fff' : colors.textSecondary}
+                    />
+                    <Text style={[
+                      styles.likeCount, 
+                      { color: activity.hasLiked ? '#fff' : colors.textSecondary }
+                    ]}>
+                      {activity.likes || 0}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
           </View>
         ))
           )}
@@ -671,7 +671,7 @@ export default function SocialsScreen() {
             <View style={{ width: '100%', marginBottom: 24 }}>
               <Text style={[styles.sectionTitle, { color: colors.warning }]}>Pending Requests</Text>
               {pendingRequests.map((request) => (
-                <View key={request.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+                <View key={`pending-${request.id}`} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
                   <View style={styles.friendInfo}>
                     <Text style={[styles.friendUsername, { color: colors.text }]}>
                       @{request.profiles?.username || 'Unknown User'}
@@ -721,10 +721,11 @@ export default function SocialsScreen() {
             {acceptedFriends.length === 0 ? (
               <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 16 }}>
                 <Text>No friends yet.</Text>
-              </Text>            ) : (
+              </Text>
+            ) : (
               <>
                 {acceptedFriends.map((friend) => (
-                  <View key={friend.profiles?.id || friend.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+                  <View key={`friend-${friend.profiles?.id || friend.id}`} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
                     <View style={styles.friendInfo}>
                       <Text style={[styles.friendUsername, { color: colors.text }]}>
                         @{friend.profiles?.username || 'Unknown User'}
@@ -780,7 +781,7 @@ export default function SocialsScreen() {
           ) : (
             <View style={styles.searchResults}>
               {results.map((user) => (
-                <View key={user.id} style={[styles.searchResultRow, { backgroundColor: colors.cardBackground }]}>
+                <View key={`search-${user.id}`} style={[styles.searchResultRow, { backgroundColor: colors.cardBackground }]}>
                   <View style={styles.resultInfo}>
                     <Text style={[styles.resultUsername, { color: colors.text }]}>
                       @{user.username}

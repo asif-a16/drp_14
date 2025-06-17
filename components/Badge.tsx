@@ -55,11 +55,11 @@ export default function Badge({ days, earned, currentStreak }: BadgeProps) {
       ]}>
         {days} days
       </Text>
-      {earned && (
+      {earned ? (
         <View style={[styles.earnedIndicator, { backgroundColor: colors.success }]}>
           <Text style={styles.earnedText}>✓</Text>
         </View>
-      )}
+      ) : null}
     </View>
   );
 }

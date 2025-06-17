@@ -306,7 +306,7 @@ export async function getCurrentDayPoints(): Promise<number> {
 }
 
 // User analytics tracking functions
-async function trackScreenDuration(screen: 'homescreen' | 'streaks' | 'settings', duration: number): Promise<void> {
+async function trackScreenDuration(screen: 'homescreen' | 'streaks' | 'settings' | 'recent', duration: number): Promise<void> {
   // Only track if duration is positive and reasonable (less than 1 hour)
   if (duration <= 0 || duration > 3600) {
     console.warn(`Invalid duration for ${screen}: ${duration} seconds. Skipping tracking.`);

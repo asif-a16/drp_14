@@ -171,15 +171,16 @@ function MainApp() {
                   ]} 
                   onPress={toggleDropdown}
                   activeOpacity={0.7}
-                >                  {avatarUrl ? (
+                >
+                  {avatarUrl ? (
                     <Image 
-                      source={{ uri: avatarUrl }} // No need to add timestamp here as it's already in the URL
+                      source={{ uri: avatarUrl }}
                       style={styles.profileImage}
                       resizeMode="cover"
                     />
                   ) : (
                     <Text style={styles.profileInitial}>
-                      {session?.user?.email?.charAt(0).toUpperCase() || 'U'}
+                      {(session?.user?.email?.charAt(0) || 'U').toUpperCase()}
                     </Text>
                   )}
                 </TouchableOpacity>
