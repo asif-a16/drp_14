@@ -20,6 +20,7 @@ const MAPPING = {
   'rectangle.portrait.and.arrow.right': 'exit-to-app',
   'arrow.left': 'arrow-back',
   'person.2.fill': 'group',
+  'heart.fill': 'favorite',
   'cog': 'settings',
   'person': 'person',
 } as const;

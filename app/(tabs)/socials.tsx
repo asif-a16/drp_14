@@ -1,7 +1,8 @@
+import { IconSymbol } from '@/components/ui/IconSymbol';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getFriendBadgeActivity, likeBadge, supabase, unlikeBadge } from '@/lib/supabase';
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
 interface Profile {
   id: string;
@@ -408,7 +409,7 @@ export default function SocialsScreen() {
       if (selected === 'activity') {
         try {
           const activity = await getFriendBadgeActivity();
-          setActivityFeed(activity);
+          setActivityFeed(activity as any);
         } catch (error) {
           console.error('Error fetching activity feed:', error);
         }
@@ -466,35 +467,45 @@ export default function SocialsScreen() {
     const groupedActivities = groupActivitiesByDate(activityFeed);
 
     return (
-      <View style={styles.activityContainer}>
-        {groupedActivities.map(({ date, activities }) => (
-          <View key={date} style={[styles.dayCard, { backgroundColor: colors.cardBackground }]}>
-            <Text style={[styles.dayHeader, { color: colors.primary }]}>
-              {formatDate(date)}
-            </Text>
-            {activities.map((activity, index) => (
-              <View 
-                key={`${activity.username}-${activity.badge}-${index}`}
-                style={[
-                  styles.activityCard,
-                  { backgroundColor: colors.background },
-                  index === activities.length - 1 && { marginBottom: 0 }
-                ]}
-              >
-                <View style={styles.activityHeader}>
-                  <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
-                  <View style={styles.activityInfo}>
-                    <Text style={[styles.username, { color: colors.primary }]}>
-                      {activity.username}
-                    </Text>
-                    <Text style={[styles.achievement, { color: colors.text }]}>
-                      earned the <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text> badge!
-                    </Text>
-                  </View>
-                </View>                <Text style={[styles.description, { color: colors.textSecondary }]}>
+      <ScrollView style={styles.activityScrollContainer} showsVerticalScrollIndicator={false}>
+        <View style={styles.activityContainer}>
+          {groupedActivities.map(({ date, activities }) => (
+            <View key={date} style={[styles.dayCard, { backgroundColor: colors.cardBackground }]}>
+              <Text style={[styles.dayHeader, { color: colors.primary }]}>
+                {formatDate(date)}
+              </Text>
+              {activities.map((activity, index) => (
+                <View 
+                  key={`${activity.user_id}-${activity.badge}-${activity.date}-${index}`}
+                  style={[
+                    styles.activityCard,
+                    { backgroundColor: colors.background },
+                    index === activities.length - 1 && { marginBottom: 0 }
+                  ]}
+                >
+                  <View style={styles.activityHeader}>
+                    <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
+                    <View style={styles.activityInfo}>
+                      <Text style={[styles.username, { color: colors.primary }]}>
+                        {activity.username}
+                      </Text>
+                      <Text style={[styles.achievement, { color: colors.text }]}>
+                        <Text>earned the </Text>
+                        <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text>
+                        <Text> badge!</Text>
+                      </Text>
+                    </View>
+                  </View>                <Text style={[styles.description, { color: colors.textSecondary }]}>
                   {activity.badge_info.description}
                 </Text>                <TouchableOpacity 
-                  style={[styles.likeButton, { opacity: activity.isLiking ? 0.5 : 1 }]}
+                  style={[
+                    styles.likeButton, 
+                    { 
+                      backgroundColor: activity.hasLiked ? colors.primary : colors.cardBackground,
+                      borderColor: activity.hasLiked ? colors.primary : colors.textSecondary,
+                      opacity: activity.isLiking ? 0.5 : 1 
+                    }
+                  ]}
                   onPress={async () => {
                     if (activity.isLiking) return; // Prevent double-clicks
 
@@ -540,7 +551,7 @@ export default function SocialsScreen() {
                       if (success) {
                         // Then refresh from server in the background
                         const updatedActivity = await getFriendBadgeActivity();
-                        setActivityFeed(updatedActivity);
+                        setActivityFeed(updatedActivity as any);
                       } else {
                         // Reset loading state if action failed
                         setActivityFeed(prev => prev.map(act => 
@@ -564,10 +575,15 @@ export default function SocialsScreen() {
                     }
                   }}
                 >
-                  <Text style={[styles.likeIcon, activity.isLiking && { opacity: 0.5 }]}>
-                    {activity.hasLiked ? '❤️' : '🤍'}
-                  </Text>
-                  <Text style={[styles.likeCount, { color: colors.textSecondary }]}>
+                  <IconSymbol 
+                    size={16} 
+                    name="heart.fill" 
+                    color={activity.hasLiked ? '#fff' : colors.textSecondary}
+                  />
+                  <Text style={[
+                    styles.likeCount, 
+                    { color: activity.hasLiked ? '#fff' : colors.textSecondary }
+                  ]}>
                     {activity.likes || 0}
                   </Text>
                 </TouchableOpacity>
@@ -575,7 +591,8 @@ export default function SocialsScreen() {
             ))}
           </View>
         ))}
-      </View>
+        </View>
+      </ScrollView>
     );
   };
 
@@ -584,150 +601,155 @@ export default function SocialsScreen() {
     content = renderActivity();
   } else if (selected === 'friends') {    
     content = (
-      <View style={styles.friendsListContainer}>
-        <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Friends</Text>
-        
-        {/* Pending Requests Section */}
-        {pendingRequests.length > 0 && (
-          <View style={{ width: '100%', marginBottom: 24 }}>
-            <Text style={[styles.sectionTitle, { color: colors.warning }]}>Pending Requests</Text>
-            {pendingRequests.map((request) => (
-              <View key={request.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
-                <View style={styles.friendInfo}>
-                  <Text style={[styles.friendUsername, { color: colors.text }]}>
-                    @{request.profiles?.username || 'Unknown User'}
-                  </Text>
-                  {request.profiles?.full_name && (
-                    <Text style={[styles.friendFullName, { color: colors.textSecondary }]}>
-                      {request.profiles.full_name}
+      <ScrollView style={styles.friendsScrollContainer} showsVerticalScrollIndicator={false}>
+        <View style={styles.friendsListContainer}>
+          <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Friends</Text>
+          
+          {/* Pending Requests Section */}
+          {pendingRequests.length > 0 && (
+            <View style={{ width: '100%', marginBottom: 24 }}>
+              <Text style={[styles.sectionTitle, { color: colors.warning }]}>Pending Requests</Text>
+              {pendingRequests.map((request) => (
+                <View key={request.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+                  <View style={styles.friendInfo}>
+                    <Text style={[styles.friendUsername, { color: colors.text }]}>
+                      @{request.profiles?.username || 'Unknown User'}
                     </Text>
-                  )}
-                  <Text style={[styles.requestStatus, { color: colors.textSecondary }]}>
-                    {request.direction === 'outgoing' ? 'Request sent' : 'Wants to be friends'}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: 'row' }}>
-                  {request.direction === 'incoming' ? (
-                    <>
-                      <TouchableOpacity
-                        style={[styles.actionButton, { backgroundColor: colors.success, marginRight: 8 }]}
-                        onPress={() => handleAcceptRequest(request.user_id)}
-                      >
-                        <Text style={{ color: '#fff', fontWeight: 'bold' }}>Accept</Text>
-                      </TouchableOpacity>
+                    {request.profiles?.full_name && (
+                      <Text style={[styles.friendFullName, { color: colors.textSecondary }]}>
+                        {request.profiles.full_name}
+                      </Text>
+                    )}
+                    <Text style={[styles.requestStatus, { color: colors.textSecondary }]}>
+                      {request.direction === 'outgoing' ? 'Request sent' : 'Wants to be friends'}
+                    </Text>
+                  </View>
+                  <View style={{ flexDirection: 'row' }}>
+                    {request.direction === 'incoming' ? (
+                      <>
+                        <TouchableOpacity
+                          style={[styles.actionButton, { backgroundColor: colors.success, marginRight: 8 }]}
+                          onPress={() => handleAcceptRequest(request.user_id)}
+                        >
+                          <Text style={{ color: '#fff', fontWeight: 'bold' }}>Accept</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.actionButton, { backgroundColor: colors.warning }]}
+                          onPress={() => handleDeclineRequest(request.user_id)}
+                        >
+                          <Text style={{ color: '#fff', fontWeight: 'bold' }}>Decline</Text>
+                        </TouchableOpacity>
+                      </>
+                    ) : (
                       <TouchableOpacity
                         style={[styles.actionButton, { backgroundColor: colors.warning }]}
-                        onPress={() => handleDeclineRequest(request.user_id)}
+                        onPress={() => handleRetractRequest(request.friend_id)}
                       >
-                        <Text style={{ color: '#fff', fontWeight: 'bold' }}>Decline</Text>
+                        <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retract</Text>
                       </TouchableOpacity>
-                    </>
-                  ) : (
-                    <TouchableOpacity
-                      style={[styles.actionButton, { backgroundColor: colors.warning }]}
-                      onPress={() => handleRetractRequest(request.friend_id)}
-                    >
-                      <Text style={{ color: '#fff', fontWeight: 'bold' }}>Retract</Text>
-                    </TouchableOpacity>
-                  )}
+                    )}
+                  </View>
                 </View>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Friends List Section */}
-        <View style={{ width: '100%' }}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Your Friends</Text>
-          {acceptedFriends.length === 0 ? (
-            <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 16 }}>
-              No friends yet.
-            </Text>
-          ) : (
-            acceptedFriends.map((friend) => (              <View key={friend.profiles?.id || friend.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
-                <View style={styles.friendInfo}>
-                  <Text style={[styles.friendUsername, { color: colors.text }]}>
-                    @{friend.profiles?.username || 'Unknown User'}
-                  </Text>
-                  {friend.profiles?.full_name && (
-                    <Text style={[styles.friendFullName, { color: colors.textSecondary }]}>
-                      {friend.profiles.full_name}
-                    </Text>
-                  )}
-                </View>
-                <TouchableOpacity
-                  style={[styles.actionButton, { backgroundColor: colors.warning }]}
-                  onPress={() => handleRemoveFriend(friend.profiles?.id)}
-                  disabled={!friend.profiles?.id}
-                >
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>Remove</Text>
-                </TouchableOpacity>
-              </View>
-            ))
+              ))}
+            </View>
           )}
+
+          {/* Friends List Section */}
+          <View style={{ width: '100%' }}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Your Friends</Text>
+            {acceptedFriends.length === 0 ? (
+              <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 16 }}>
+                <Text>No friends yet.</Text>
+              </Text>
+            ) : (
+              acceptedFriends.map((friend) => (
+                <View key={friend.profiles?.id || friend.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+                  <View style={styles.friendInfo}>
+                    <Text style={[styles.friendUsername, { color: colors.text }]}>
+                      @{friend.profiles?.username || 'Unknown User'}
+                    </Text>
+                    {friend.profiles?.full_name && (
+                      <Text style={[styles.friendFullName, { color: colors.textSecondary }]}>
+                        {friend.profiles.full_name}
+                      </Text>
+                    )}
+                  </View>
+                  <TouchableOpacity
+                    style={[styles.actionButton, { backgroundColor: colors.warning }]}
+                    onPress={() => handleRemoveFriend(friend.profiles?.id)}
+                    disabled={!friend.profiles?.id}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>Remove</Text>
+                  </TouchableOpacity>
+                </View>
+              ))
+            )}
+          </View>
         </View>
-      </View>
+      </ScrollView>
     );
   } else {
     content = (
-      <View style={styles.addFriendContainer}>
-        <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Add a Friend</Text>
-        <View style={styles.searchRow}>
-          <TextInput
-            style={[styles.searchInput, { backgroundColor: colors.cardBackground, color: colors.text }]}
-            placeholder="Search by username"
-            placeholderTextColor={colors.textSecondary}
-            value={search}
-            onChangeText={setSearch}
-            autoCapitalize="none"
-            autoCorrect={false}
-            onSubmitEditing={handleSearch}
-            returnKeyType="search"
-          />
-          <TouchableOpacity
-            style={[styles.searchButton, { backgroundColor: colors.primary }]}
-            onPress={handleSearch}
-            disabled={loading || !search.trim()}
-          >
-            <Text style={{ color: '#fff', fontWeight: 'bold' }}>Search</Text>
-          </TouchableOpacity>
-        </View>
-        {error ? (
-          <Text style={[styles.errorText, { color: colors.warning }]}>{error}</Text>
-        ) : (
-          <View style={styles.searchResults}>
-            {results.map((user) => (
-              <View key={user.id} style={[styles.searchResultRow, { backgroundColor: colors.cardBackground }]}>
-                <View style={styles.resultInfo}>
-                  <Text style={[styles.resultUsername, { color: colors.text }]}>
-                    @{user.username}
-                  </Text>
-                  {user.full_name && (
-                    <Text style={[styles.resultFullName, { color: colors.textSecondary }]}>
-                      {user.full_name}
-                    </Text>
-                  )}
-                </View>
-                <TouchableOpacity
-                  style={[
-                    styles.addButton,
-                    {
-                      backgroundColor: sentRequests.has(user.id) ? colors.success : colors.primary,
-                      opacity: loading ? 0.5 : 1,
-                    },
-                  ]}
-                  onPress={() => handleAddFriend(user.id)}
-                  disabled={loading || sentRequests.has(user.id)}
-                >
-                  <Text style={{ color: '#fff', fontWeight: 'bold' }}>
-                    {sentRequests.has(user.id) ? 'Requested' : 'Add'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ))}
+      <ScrollView style={styles.addFriendScrollContainer} showsVerticalScrollIndicator={false}>
+        <View style={styles.addFriendContainer}>
+          <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Add a Friend</Text>
+          <View style={styles.searchRow}>
+            <TextInput
+              style={[styles.searchInput, { backgroundColor: colors.cardBackground, color: colors.text }]}
+              placeholder="Search by username"
+              placeholderTextColor={colors.textSecondary}
+              value={search}
+              onChangeText={setSearch}
+              autoCapitalize="none"
+              autoCorrect={false}
+              onSubmitEditing={handleSearch}
+              returnKeyType="search"
+            />
+            <TouchableOpacity
+              style={[styles.searchButton, { backgroundColor: colors.primary }]}
+              onPress={handleSearch}
+              disabled={loading || !search.trim()}
+            >
+              <Text style={{ color: '#fff', fontWeight: 'bold' }}>Search</Text>
+            </TouchableOpacity>
           </View>
-        )}
-      </View>
+          {error ? (
+            <Text style={[styles.errorText, { color: colors.warning }]}>{error}</Text>
+          ) : (
+            <View style={styles.searchResults}>
+              {results.map((user) => (
+                <View key={user.id} style={[styles.searchResultRow, { backgroundColor: colors.cardBackground }]}>
+                  <View style={styles.resultInfo}>
+                    <Text style={[styles.resultUsername, { color: colors.text }]}>
+                      @{user.username}
+                    </Text>
+                    {user.full_name && (
+                      <Text style={[styles.resultFullName, { color: colors.textSecondary }]}>
+                        {user.full_name}
+                      </Text>
+                    )}
+                  </View>
+                  <TouchableOpacity
+                    style={[
+                      styles.addButton,
+                      {
+                        backgroundColor: sentRequests.has(user.id) ? colors.success : colors.primary,
+                        opacity: loading ? 0.5 : 1,
+                      },
+                    ]}
+                    onPress={() => handleAddFriend(user.id)}
+                    disabled={loading || sentRequests.has(user.id)}
+                  >
+                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>
+                      {sentRequests.has(user.id) ? 'Requested' : 'Add'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      </ScrollView>
     );
   }
 
@@ -793,18 +815,16 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   pageText: {
     fontSize: 22,
     fontWeight: 'bold',
   },
   friendsListContainer: {
-    flex: 1,
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 32,
+    paddingBottom: 32,
     width: '100%',
   },
   friendRow: {
@@ -840,10 +860,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addFriendContainer: {
-    flex: 1,
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingTop: 32,
+    paddingBottom: 32,
     width: '100%',
   },
   searchRow: {
@@ -925,7 +945,8 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   activityContainer: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     gap: 12,
   },
   activityCard: {
@@ -1001,13 +1022,31 @@ const styles = StyleSheet.create({
     right: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   likeIcon: {
-    fontSize: 16,
     marginRight: 4,
   },
   likeCount: {
     fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  activityScrollContainer: {
+    flex: 1,
+  },
+  friendsScrollContainer: {
+    flex: 1,
+  },
+  addFriendScrollContainer: {
+    flex: 1,
   },
 });
