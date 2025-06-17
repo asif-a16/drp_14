@@ -1032,13 +1032,14 @@ async function getFriendBadgeActivity(): Promise<Array<{
     .filter(Boolean);
 
   if (friendIds.length === 0) return [];
-
   // Get badge activity for all friends
   const { data: badgeActivity, error: badgeError } = await supabase
     .from('badges')
     .select('*')
     .in('user_id', friendIds)
-    .order('date', { ascending: false });
+    .order('date', { ascending: false })
+    .order('badge', { ascending: true })
+    .order('user_id', { ascending: true });
 
   if (badgeError) throw badgeError;
   if (!badgeActivity) return [];
