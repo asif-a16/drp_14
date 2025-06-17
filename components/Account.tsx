@@ -167,8 +167,11 @@ export default function Account({ session }: { session: Session }) {
           if (updateError) throw updateError
 
           console.log('Profile refresh complete')
+          // Update local state and trigger real-time update
           setAvatarUrl(addTimestampToUrl(urlData.publicUrl))
-          Alert.alert('Success', 'Profile picture updated!')        } catch (error) {
+          await getProfile() // Force a profile refetch to ensure real-time updates
+          Alert.alert('Success', 'Profile picture updated!')
+        } catch (error) {
           if (error instanceof Error) {
             console.error('Upload error:', error)
             Alert.alert(

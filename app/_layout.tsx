@@ -92,6 +92,34 @@ function MainApp() {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    // Subscribe to changes in the profiles table for the current user
+    const subscription = supabase
+      .channel('profile-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${session.user.id}`,
+        },        (payload: { new: { avatar_url?: string } }) => {
+          console.log('Profile changed:', payload);
+          const newAvatarUrl = payload.new?.avatar_url;
+          if (newAvatarUrl) {
+            setAvatarUrl(addTimestampToUrl(newAvatarUrl));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [session?.user?.id]);
+
   // Show loading while checking session and onboarding status
   if (sessionLoading || onboardingLoading) {
     return null; // You could add a loading screen here
