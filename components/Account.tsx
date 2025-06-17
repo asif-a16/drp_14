@@ -74,6 +74,28 @@ export default function Account({ session }: { session: Session }) {
     }
   }
 
+  async function deleteOldAvatar(oldAvatarUrl: string) {
+    try {
+      // Extract the file path from the URL
+      const filePathMatch = oldAvatarUrl.match(/avatars\/([^?]+)/);
+      if (filePathMatch && filePathMatch[1]) {
+        const oldFilePath = filePathMatch[1];
+        // Delete the old file
+        const { error } = await supabase.storage
+          .from('avatars')
+          .remove([oldFilePath]);
+        
+        if (error) {
+          console.error('Error deleting old avatar:', error);
+        } else {
+          console.log('Old avatar deleted successfully');
+        }
+      }
+    } catch (error) {
+      console.error('Error in deleteOldAvatar:', error);
+    }
+  }
+
   async function uploadAvatar() {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync()
@@ -102,25 +124,25 @@ export default function Account({ session }: { session: Session }) {
             'Please choose an image under 5MB in size.'
           )
           return
-        }        setUploading(true)
+        }
+        
+        setUploading(true)
         try {
           const base64FileData = result.assets[0].base64
           if (!base64FileData) {
             throw new Error('No image data available')
-          }
-
-          const userId = session?.user.id
+          }          const userId = session?.user.id
           if (!userId) {
             throw new Error('User ID not available')
           }
 
-          const filePath = `${userId}.jpg` // Store with user ID as filename
+          const filePath = `${userId}.jpg` // Use user ID as filename
           
           const { error: uploadError } = await supabase.storage
             .from('avatars')
             .upload(filePath, decode(base64FileData), {
               contentType: 'image/jpeg',
-              upsert: true
+              upsert: true // Use upsert to overwrite existing file
             })
 
           if (uploadError) throw uploadError
@@ -138,16 +160,18 @@ export default function Account({ session }: { session: Session }) {
           console.log('Updating profile with new avatar URL...')
 
           const { error: updateError } = await supabase
-            .from('profiles')            .update({ avatar_url: urlData.publicUrl })
+            .from('profiles')
+            .update({ avatar_url: urlData.publicUrl })
             .eq('id', session?.user.id)
 
           if (updateError) throw updateError
 
-          console.log('Profile updated, refreshing data...')
-          setAvatarUrl(urlData.publicUrl)
-          await getProfile()
           console.log('Profile refresh complete')
-          Alert.alert('Success', 'Profile picture updated!')        } catch (error) {
+          // Update local state and trigger real-time update
+          setAvatarUrl(addTimestampToUrl(urlData.publicUrl))
+          await getProfile() // Force a profile refetch to ensure real-time updates
+          Alert.alert('Success', 'Profile picture updated!')
+        } catch (error) {
           if (error instanceof Error) {
             console.error('Upload error:', error)
             Alert.alert(
@@ -283,6 +307,11 @@ export default function Account({ session }: { session: Session }) {
     setPopup(prev => ({ ...prev, visible: false }));
   };
 
+  const addTimestampToUrl = (url: string) => {
+    const timestamp = new Date().getTime();
+    return `${url}?t=${timestamp}`;
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}> 
       <View style={[styles.header, { backgroundColor: colors.cardBackground, borderBottomColor: colors.textSecondary + '20' }]}> 
@@ -292,9 +321,8 @@ export default function Account({ session }: { session: Session }) {
           disabled={uploading}
         >
           {avatarUrl ? (
-            <>
-              <Image 
-                source={{ uri: avatarUrl }}
+            <>              <Image 
+                source={{ uri: addTimestampToUrl(avatarUrl) }}
                 style={[styles.avatar, { opacity: uploading ? 0.5 : 1 }]}
                 onLoadStart={() => console.log('Avatar image loading started')}
                 onProgress={(e) => console.log('Loading progress:', e.nativeEvent)}
