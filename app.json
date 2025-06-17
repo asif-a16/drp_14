@@ -2,7 +2,7 @@
   "expo": {
     "name": "drp_14",
     "slug": "drp_14",
-    "version": "0.0.1",
+    "version": "0.4.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "drp14",

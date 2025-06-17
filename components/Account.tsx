@@ -5,6 +5,7 @@ import { decode } from 'base64-arraybuffer'
 import * as ImagePicker from 'expo-image-picker'
 import { useEffect, useState } from "react"
 import { Alert, Image, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
+import CustomPopup from "./CustomPopup"
 
 export default function Account({ session }: { session: Session }) {
   const { colors } = useTheme();
@@ -13,6 +14,17 @@ export default function Account({ session }: { session: Session }) {
   const [username, setUsername] = useState('')
   const [fullName, setFullName] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
+
+  // Popup states
+  const [popup, setPopup] = useState({
+    visible: false,
+    type: 'info' as 'success' | 'error' | 'warning' | 'info',
+    title: '',
+    message: '',
+    onConfirm: undefined as (() => void) | undefined,
+    showCancel: false,
+    confirmText: 'OK',
+  });
 
   useEffect(() => {
     if (session) {
@@ -31,28 +43,31 @@ export default function Account({ session }: { session: Session }) {
         setUsername(metadata.username)
       }
 
-      const { data, error } = await supabase
+      const { data, error, status } = await supabase
         .from('profiles')
-        .select('username, full_name, avatar_url')
-        .eq('id', session.user.id)
+        .select(`username, full_name, avatar_url`)
+        .eq('id', session?.user.id)
         .single()
-
-      if (error) {
-        if (error.code === 'PGRST116') {
-          console.log('No profile found, will be created by trigger')
-        } else {
-          throw error
-        }
+      if (error && status !== 406) {
+        throw error
       }
 
       if (data) {
-        setUsername(data.username || '')
-        setFullName(data.full_name || '')
-        if (data.avatar_url) setAvatarUrl(data.avatar_url)
+        setUsername(data.username)
+        setFullName(data.full_name)
+        setAvatarUrl(data.avatar_url)
       }
     } catch (error) {
       if (error instanceof Error) {
-        Alert.alert('Error', error.message)
+        setPopup({
+          visible: true,
+          type: 'error',
+          title: 'Error',
+          message: error.message,
+          onConfirm: undefined,
+          showCancel: false,
+          confirmText: 'OK',
+        });
       }
     } finally {
       setLoading(false)
@@ -87,29 +102,19 @@ export default function Account({ session }: { session: Session }) {
             'Please choose an image under 5MB in size.'
           )
           return
-        }
-
-        setUploading(true)
+        }        setUploading(true)
         try {
-          // Verify storage access before attempting upload
-          const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
-          
-          if (bucketsError) {
-            throw new Error('Unable to access storage. Please try again.')
-          }
-
-          const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
-          if (!avatarBucket) {
-            throw new Error('Avatar storage not available. Please try again later.')
-          }
-
           const base64FileData = result.assets[0].base64
           if (!base64FileData) {
             throw new Error('No image data available')
           }
 
           const userId = session?.user.id
-          const filePath = `${userId}.jpg` // Store directly with user ID as filename
+          if (!userId) {
+            throw new Error('User ID not available')
+          }
+
+          const filePath = `${userId}.jpg` // Store with user ID as filename
           
           const { error: uploadError } = await supabase.storage
             .from('avatars')
@@ -119,31 +124,37 @@ export default function Account({ session }: { session: Session }) {
             })
 
           if (uploadError) throw uploadError
-
+          
           console.log('Image uploaded successfully, getting public URL...')
-          const { data } = supabase.storage
+          const { data: urlData } = supabase.storage
             .from('avatars')
             .getPublicUrl(filePath)
             
-          console.log('Got public URL:', data.publicUrl)
+          if (!urlData?.publicUrl) {
+            throw new Error('Failed to get public URL for uploaded image')
+          }
+            
+          console.log('Got public URL:', urlData.publicUrl)
           console.log('Updating profile with new avatar URL...')
 
           const { error: updateError } = await supabase
-            .from('profiles')
-            .update({ avatar_url: data.publicUrl })
+            .from('profiles')            .update({ avatar_url: urlData.publicUrl })
             .eq('id', session?.user.id)
 
           if (updateError) throw updateError
 
           console.log('Profile updated, refreshing data...')
-          setAvatarUrl(data.publicUrl)
+          setAvatarUrl(urlData.publicUrl)
           await getProfile()
           console.log('Profile refresh complete')
-          Alert.alert('Success', 'Profile picture updated!')
-        } catch (error) {
+          Alert.alert('Success', 'Profile picture updated!')        } catch (error) {
           if (error instanceof Error) {
             console.error('Upload error:', error)
-            Alert.alert('Error', error.message)
+            Alert.alert(
+              'Upload Error',
+              'There was an error uploading your avatar. Please try again. ' +
+              (error.message.includes('storage') ? 'Storage error: ' + error.message : '')
+            )
           }
         }
       }
@@ -213,15 +224,66 @@ export default function Account({ session }: { session: Session }) {
 
       if (metadataError) throw metadataError
 
-      Alert.alert('Success', 'Profile updated successfully!')
+      setPopup({
+        visible: true,
+        type: 'success',
+        title: 'Success',
+        message: 'Profile updated successfully!',
+        onConfirm: undefined,
+        showCancel: false,
+        confirmText: 'OK',
+      });
     } catch (error) {
       if (error instanceof Error) {
-        Alert.alert('Error', error.message)
+        setPopup({
+          visible: true,
+          type: 'error',
+          title: 'Error',
+          message: error.message,
+          onConfirm: undefined,
+          showCancel: false,
+          confirmText: 'OK',
+        });
       }
     } finally {
       setLoading(false)
     }
-  }  return (
+  }
+
+  const handleSignOut = () => {
+    setPopup({
+      visible: true,
+      type: 'warning',
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out?',
+      onConfirm: async () => {
+        try {
+          const { error } = await supabase.auth.signOut();
+          if (error) throw error;
+        } catch (error) {
+          if (error instanceof Error) {
+            setPopup({
+              visible: true,
+              type: 'error',
+              title: 'Error',
+              message: error.message,
+              onConfirm: undefined,
+              showCancel: false,
+              confirmText: 'OK',
+            });
+          }
+        }
+      },
+      showCancel: true,
+      confirmText: 'Sign Out',
+    });
+  };
+
+  const closePopup = () => {
+    setPopup(prev => ({ ...prev, visible: false }));
+  };
+
+  return (
     <View style={[styles.container, { backgroundColor: colors.background }]}> 
       <View style={[styles.header, { backgroundColor: colors.cardBackground, borderBottomColor: colors.textSecondary + '20' }]}> 
         <TouchableOpacity 
@@ -317,10 +379,22 @@ export default function Account({ session }: { session: Session }) {
         </TouchableOpacity>
         <TouchableOpacity
           style={[styles.button, styles.signOutButton]}
-          onPress={() => supabase.auth.signOut()}>
-          <Text style={[styles.buttonText, styles.signOutText]}>Sign Out</Text>
+          onPress={handleSignOut}
+        >
+          <Text style={styles.signOutButtonText}>Sign Out</Text>
         </TouchableOpacity>
       </View>
+
+      <CustomPopup
+        visible={popup.visible}
+        type={popup.type}
+        title={popup.title}
+        message={popup.message}
+        onClose={closePopup}
+        onConfirm={popup.onConfirm}
+        showCancel={popup.showCancel}
+        confirmText={popup.confirmText}
+      />
     </View>
   )
 }
@@ -429,6 +503,11 @@ const styles = StyleSheet.create({
   },
   signOutButton: {
     backgroundColor: '#fee2e2',
+  },
+  signOutButtonText: {
+    color: '#dc2626',
+    fontSize: 16,
+    fontWeight: '600',
   },
   buttonText: {
     color: '#ffffff',

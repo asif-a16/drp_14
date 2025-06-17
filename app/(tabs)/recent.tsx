@@ -1,13 +1,13 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View
+    FlatList,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View
 } from "react-native";
 import CustomPopup from "../../components/CustomPopup";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
@@ -17,10 +17,10 @@ import { getAllIntakes, getUserPoints, IntakeItem, trackScreenDuration } from ".
 export default function RecentScreen() {
   const { colors } = useTheme();
   const [data, setData] = useState<IntakeItem[]>([]);
-  const [userPoints, setUserPoints] = useState<number>(0);
+  const [userTokens, setUserTokens] = useState<number>(0);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState<IntakeItem | null>(null);
-  const [sortBy, setSortBy] = useState<'name' | 'date' | 'points'>('date');
+  const [sortBy, setSortBy] = useState<'name' | 'date' | 'tokens'>('date');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [searchQuery, setSearchQuery] = useState('');
   const [popup, setPopup] = useState<{
@@ -32,13 +32,12 @@ export default function RecentScreen() {
     message: '',
   });
   const screenStartTime = useRef<number | null>(null);
-
   const fetchData = async () => {
     try {
       const intakeData = await getAllIntakes();
       const points = await getUserPoints();
       setData(intakeData);
-      setUserPoints(points);
+      setUserTokens(points);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -85,14 +84,13 @@ export default function RecentScreen() {
   const handleItemDelete = () => {
     fetchData();
   };
-
-  // Helper function to get points color with smooth transition
-  const getPointsColor = () => {
-    if (userPoints <= 0) return "#dc2626"; // Red for 0 and negative
-    if (userPoints >= 20) return "#16a34a"; // Green for 20 and above
+  // Helper function to get tokens color with smooth transition
+  const getTokensColor = () => {
+    if (userTokens <= 0) return "#dc2626"; // Red for 0 and negative
+    if (userTokens >= 20) return "#16a34a"; // Green for 20 and above
     
     // Smooth transition from red (0) to green (20)
-    const ratio = userPoints / 20; // 0 to 1
+    const ratio = userTokens / 20; // 0 to 1
     
     // RGB values for red (220, 38, 38) and green (22, 163, 74)
     const red = Math.round(220 - (220 - 22) * ratio);
@@ -115,8 +113,7 @@ export default function RecentScreen() {
         return sortedData.sort((a, b) => {
           const comparison = new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime();
           return sortDirection === 'desc' ? comparison : -comparison;
-        });
-      case 'points':
+        });      case 'tokens':
         return sortedData.sort((a, b) => {
           const comparison = b.points - a.points;
           return sortDirection === 'desc' ? comparison : -comparison;
@@ -136,16 +133,15 @@ export default function RecentScreen() {
       item.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
   };
-
   // Handle sort button press - toggle direction if same sort, or change sort and reset direction
-  const handleSortPress = (newSortBy: 'name' | 'date' | 'points') => {
+  const handleSortPress = (newSortBy: 'name' | 'date' | 'tokens') => {
     if (sortBy === newSortBy) {
       // Toggle direction if clicking the same sort option
       setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
     } else {
       // Change sort option and set appropriate default direction
       setSortBy(newSortBy);
-      // Default directions: name/points = asc, date = desc
+      // Default directions: name/tokens = asc, date = desc
       setSortDirection(newSortBy === 'date' ? 'desc' : 'asc');
     }
   };
@@ -224,22 +220,21 @@ export default function RecentScreen() {
                   Date {sortBy === 'date' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
                 </Text>
               </TouchableOpacity>
-              
-              <TouchableOpacity
+                <TouchableOpacity
                 style={[
                   styles.sortButton,
                   { 
-                    backgroundColor: sortBy === 'points' ? colors.primary : colors.background,
+                    backgroundColor: sortBy === 'tokens' ? colors.primary : colors.background,
                     borderColor: colors.primary,
                   }
                 ]}
-                onPress={() => handleSortPress('points')}
+                onPress={() => handleSortPress('tokens')}
               >
                 <Text style={[
                   styles.sortButtonText,
-                  { color: sortBy === 'points' ? 'white' : colors.primary }
+                  { color: sortBy === 'tokens' ? 'white' : colors.primary }
                 ]}>
-                  Points {sortBy === 'points' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  Tokens {sortBy === 'tokens' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -287,7 +282,7 @@ export default function RecentScreen() {
                   </View>
                   <View style={[styles.pointChip, { backgroundColor: colors.primaryLight }]}>
                     <Text style={[styles.pointText, { color: colors.primary }]}>{item.points}</Text>
-                    <Text style={[styles.pointUnit, { color: colors.primary }]}>pts</Text>
+                    <Text style={[styles.pointUnit, { color: colors.primary }]}>tkn</Text>
                   </View>
                 </View>
               </TouchableOpacity>

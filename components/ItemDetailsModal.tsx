@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import {
-    Modal,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  Modal,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
-import { deleteIntake, getTodayDateString, IntakeItem, registerIntake } from '../lib/supabase';
+import { deleteIntake, IntakeItem } from '../lib/supabase';
 import CustomPopup from './CustomPopup';
 
 interface ItemDetailsModalProps {
@@ -37,33 +37,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
 
   const hidePopup = () => {
     setPopup({ ...popup, visible: false });
-  };
-
-  const handleLogAgain = async () => {
-    if (!item) return;
-
-    setError('');
-    setLoading(true);
-    
-    try {
-      const today = getTodayDateString();
-      await registerIntake({
-        name: item.name,
-        points: item.points,
-        date: today,
-      });
-      showPopup('Food logged again successfully!', 'success');
-      setTimeout(() => {
-        hidePopup();
-        onDelete(); // This will trigger a refresh of the data
-        handleClose();
-      }, 1500);
-    } catch (error) {
-      console.error('Error logging food again:', error);
-      showPopup('Failed to log food again. Please try again.', 'error');
-    } finally {
-      setLoading(false);
-    }
   };
 
   const handleDelete = () => {
@@ -135,13 +108,13 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
             </View>
 
             <View style={styles.inputContainer}>
-              <Text style={[styles.label, { color: colors.text }]}>Points</Text>
+              <Text style={[styles.label, { color: colors.text }]}>Tokens</Text>
               <View style={[styles.dateInput, { 
                 borderColor: colors.primaryLight,
                 backgroundColor: colors.primaryLight,
               }]}>
                 <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-                  {item.points} points
+                  {item.points} tokens
                 </Text>
               </View>
             </View>
@@ -192,19 +165,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
                   onPress={handleClose}
                 >
                   <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>Close</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity
-                  style={[styles.button, styles.logAgainButton, { 
-                    backgroundColor: colors.primary,
-                    shadowColor: colors.primary,
-                  }]}
-                  onPress={handleLogAgain}
-                  disabled={loading}
-                >
-                  <Text style={styles.logAgainButtonText}>
-                    {loading ? 'Logging...' : 'Log Again'}
-                  </Text>
                 </TouchableOpacity>
                 
                 <TouchableOpacity

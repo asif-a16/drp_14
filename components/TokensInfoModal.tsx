@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
 import {
-  Dimensions,
-  Modal,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    Modal,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
 import { IconSymbol } from './ui/IconSymbol';
 
-interface PointsInfoModalProps {
+interface TokensInfoModalProps {
   visible: boolean;
   onClose: () => void;
 }
@@ -19,32 +19,32 @@ const { width } = Dimensions.get('window');
 
 const slides = [
   {
-    title: "Weekly Points Refill",
-    content: "You get 20 points every week",
+    title: "Weekly Tokens Refill",
+    content: "You get 20 tokens every week",
     icon: "🔄",
     color: "#10b981"
   },
   {
-    title: "Point Allocation",
-    content: "Allocate points to the foods you are trying to limit",
+    title: "Token Allocation",
+    content: "Allocate tokens to the foods you are trying to limit",
     icon: "🎯",
     color: "#f59e0b"
   },
   {
-    title: "Negative Points Penalty",
-    content: "Going under 0 points will have those points taken away from next week's refill. For example, if you finish the week with -2 points, you will only get 18 points next week instead of 20.",
+    title: "Negative Tokens Penalty",
+    content: "Going under 0 tokens will have those tokens taken away from next week's refill. For example, if you finish the week with -2 tokens, you will only get 18 tokens next week instead of 20.",
     icon: "⚠️",
     color: "#ef4444"
   },
   {
     title: "Streak Information",
-    content: "Streaks count consecutive days with positive points. Days with zero or negative points will end the current streak.",
+    content: "Streaks count consecutive days with positive tokens. Days with zero or negative tokens will end the current streak.",
     icon: "🔥",
     color: "#8b5cf6"
   }
 ];
 
-export default function PointsInfoModal({ visible, onClose }: PointsInfoModalProps) {
+export default function TokensInfoModal({ visible, onClose }: TokensInfoModalProps) {
   const { colors } = useTheme();
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -80,7 +80,7 @@ export default function PointsInfoModal({ visible, onClose }: PointsInfoModalPro
         <View style={[styles.modal, { backgroundColor: colors.background }]}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={[styles.headerTitle, { color: colors.text }]}>Points System</Text>
+            <Text style={[styles.headerTitle, { color: colors.text }]}>Tokens System</Text>
             <TouchableOpacity
               style={[styles.closeButton, { backgroundColor: colors.primaryLight }]}
               onPress={handleClose}

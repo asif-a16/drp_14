@@ -23,10 +23,10 @@ function MainApp() {
   const [showDropdown, setShowDropdown] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const { hasCompletedOnboarding, completeOnboarding, isLoading: onboardingLoading } = useOnboarding();
-
   const handleSignOut = async () => {
     const { error } = await supabase.auth.signOut();
     if (error) console.error('Error signing out:', error.message);
+    setAvatarUrl(null);
     setShowDropdown(false);
   };
 
@@ -64,16 +64,15 @@ function MainApp() {
       console.error('Error fetching profile:', error);
     }
   };
-
-  useEffect(() => {    supabase.auth.getSession().then(({ data: { session } }) => {
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       if (session?.user?.id) {
         fetchProfile(session.user.id);
+      } else {
+        setAvatarUrl(null);
       }
       setSessionLoading(false);
-      if (session?.user?.id) {
-        fetchProfile(session.user.id);
-      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -81,6 +80,8 @@ function MainApp() {
       setSessionLoading(false);
       if (session?.user?.id) {
         fetchProfile(session.user.id);
+      } else {
+        setAvatarUrl(null);
       }
     });
 
@@ -217,11 +218,6 @@ function MainApp() {
 }
 
 const styles = StyleSheet.create({
-  profileImage: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-  },
   overlay: {
     position: 'absolute',
     top: 0,

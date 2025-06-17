@@ -1,32 +1,30 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ScrollView,
-  StyleSheet
+    ScrollView,
+    StyleSheet
 } from "react-native";
-import PointsChart from "../../components/PointsChart";
+import TokensChart from "../../components/TokensChart";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getCurrentDayPoints, getPastPoints, PastPointsData, trackScreenDuration } from "../../lib/supabase";
 
 export default function StreaksScreen() {
   const { colors } = useTheme();
   const [pastPoints, setPastPoints] = useState<PastPointsData[]>([]);
-  const [currentDayPoints, setCurrentDayPoints] = useState<number | undefined>(undefined);
+  const [currentDayTokens, setCurrentDayTokens] = useState<number | undefined>(undefined);
   const screenStartTime = useRef<number | null>(null);
 
   const fetchStreakData = async () => {
     try {
       // Fetch streak and max streak directly from user_stats
       const pointsData = await getPastPoints();
-      setPastPoints(pointsData);
-
-      // Try to get current day points separately to avoid blocking other data
+      setPastPoints(pointsData);      // Try to get current day tokens separately to avoid blocking other data
       try {
         const currentPoints = await getCurrentDayPoints();
-        setCurrentDayPoints(currentPoints);
+        setCurrentDayTokens(currentPoints);
       } catch (currentPointsError) {
-        console.error("Error fetching current day points:", currentPointsError);
-        setCurrentDayPoints(undefined); // Set to undefined if it fails
+        console.error("Error fetching current day tokens:", currentPointsError);
+        setCurrentDayTokens(undefined); // Set to undefined if it fails
       }
     } catch (error) {
       console.error("Error fetching streak data:", error);
@@ -66,9 +64,8 @@ export default function StreaksScreen() {
   }, []);
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
-      {/* Points Chart */}
-      <PointsChart data={pastPoints} currentDayPoints={currentDayPoints} />
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>      {/* Tokens Chart */}
+      <TokensChart data={pastPoints} currentDayTokens={currentDayTokens} />
     </ScrollView>
   );
 }
