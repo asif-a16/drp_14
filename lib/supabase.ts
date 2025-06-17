@@ -949,7 +949,61 @@ async function subscribeToStreakUpdates(onUpdate: (streak: number) => void): Pro
   };
 }
 
-export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getUserBadges, hasBadge, subscribeToStreakUpdates };
+// Function to get friend badge activity
+async function getFriendBadgeActivity(): Promise<Array<{
+  username: string;
+  badge: string;
+  date: string;
+  badge_info: BadgeDefinition;
+}>> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  // Get all accepted friends
+  const { data: friends, error: friendsError } = await supabase
+    .from('friends')
+    .select('user_id, friend_id')
+    .eq('is_accepted', true)
+    .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
+
+  if (friendsError) throw friendsError;
+  if (!friends) return [];
+
+  // Get friend IDs (excluding current user)
+  const friendIds = friends
+    .map(f => f.user_id === user.id ? f.friend_id : f.user_id)
+    .filter(Boolean);
+
+  if (friendIds.length === 0) return [];
+  // Get badge activity for all friends
+  const { data: badgeActivity, error: badgeError } = await supabase
+    .from('badges')
+    .select(`
+      badge,
+      date,
+      profiles:user_id!inner (
+        username
+      )
+    `)
+    .in('user_id', friendIds)
+    .order('date', { ascending: false });
+
+  if (badgeError) throw badgeError;
+  if (!badgeActivity) return [];
+  // Transform and enrich the data
+  return badgeActivity.map((activity: any) => ({
+    username: activity.profiles.username,
+    badge: activity.badge,
+    date: activity.date,
+    badge_info: BADGE_DEFINITIONS[activity.badge]
+  }));
+}
+
+export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, subscribeToStreakUpdates };
 export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData, StoredBadge, UserData, UserPoints };
 
   export {

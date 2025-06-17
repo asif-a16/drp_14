@@ -1,5 +1,5 @@
 import { useTheme } from '@/contexts/ThemeContext';
-import { supabase } from '@/lib/supabase';
+import { getFriendBadgeActivity, supabase } from '@/lib/supabase';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -20,6 +20,19 @@ interface FriendRequest {
   direction?: 'incoming' | 'outgoing';
 }
 
+interface BadgeActivity {
+  username: string;
+  badge: string;
+  date: string;
+  badge_info: {
+    days: number;
+    title: string;
+    description: string;
+    emoji: string;
+    category: string;
+  };
+}
+
 const MENU = [
   { key: 'activity', label: 'Activity' },
   { key: 'friends', label: 'Friends' },
@@ -29,6 +42,7 @@ const MENU = [
 export default function SocialsScreen() {
   const { colors } = useTheme();
   const [selected, setSelected] = useState('activity');
+  const [activityFeed, setActivityFeed] = useState<BadgeActivity[]>([]);
   // Add Friend state
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<Profile[]>([]);
@@ -379,9 +393,66 @@ export default function SocialsScreen() {
     }
   }
 
+  useEffect(() => {
+    // Fetch activity feed when component mounts or selected tab changes
+    const fetchActivityFeed = async () => {
+      if (selected === 'activity') {
+        try {
+          const activity = await getFriendBadgeActivity();
+          setActivityFeed(activity);
+        } catch (error) {
+          console.error('Error fetching activity feed:', error);
+        }
+      }
+    };
+
+    fetchActivityFeed();
+  }, [selected]);
+
+  const renderActivity = () => {
+    if (activityFeed.length === 0) {
+      return (
+        <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
+          <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
+            No recent activity from your friends.{'\n'}Add some friends to see their achievements!
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.activityContainer}>
+        {activityFeed.map((activity, index) => (
+          <View 
+            key={`${activity.username}-${activity.badge}-${index}`}
+            style={[styles.activityCard, { backgroundColor: colors.cardBackground }]}
+          >
+            <View style={styles.activityHeader}>
+              <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
+              <View style={styles.activityInfo}>
+                <Text style={[styles.username, { color: colors.primary }]}>
+                  {activity.username}
+                </Text>
+                <Text style={[styles.achievement, { color: colors.text }]}>
+                  earned the <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text> badge!
+                </Text>
+                <Text style={[styles.date, { color: colors.textSecondary }]}>
+                  {new Date(activity.date).toLocaleDateString()}
+                </Text>
+              </View>
+            </View>
+            <Text style={[styles.description, { color: colors.textSecondary }]}>
+              {activity.badge_info.description}
+            </Text>
+          </View>
+        ))}
+      </View>
+    );
+  };
+
   let content;
   if (selected === 'activity') {
-    content = <Text style={[styles.pageText, { color: colors.text }]}>Activity feed coming soon!</Text>;
+    content = renderActivity();
   } else if (selected === 'friends') {    
     content = (
       <View style={styles.friendsListContainer}>
@@ -723,5 +794,60 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04,
     shadowRadius: 2,
     elevation: 1,
+  },
+  activityContainer: {
+    padding: 16,
+    gap: 12,
+  },
+  activityCard: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  activityHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  emoji: {
+    fontSize: 32,
+    marginRight: 12,
+  },
+  activityInfo: {
+    flex: 1,
+  },
+  username: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  achievement: {
+    fontSize: 14,
+    marginBottom: 2,
+  },
+  description: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    marginTop: 4,
+  },
+  date: {
+    fontSize: 12,
+  },
+  emptyState: {
+    margin: 16,
+    padding: 20,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyStateText: {
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
   },
 });
