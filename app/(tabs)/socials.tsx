@@ -33,6 +33,11 @@ interface BadgeActivity {
   };
 }
 
+interface GroupedActivity {
+  date: string;
+  activities: BadgeActivity[];
+}
+
 const MENU = [
   { key: 'activity', label: 'Activity' },
   { key: 'friends', label: 'Friends' },
@@ -408,6 +413,40 @@ export default function SocialsScreen() {
 
     fetchActivityFeed();
   }, [selected]);
+  const groupActivitiesByDate = (activities: BadgeActivity[]): GroupedActivity[] => {
+    const groups: { [key: string]: BadgeActivity[] } = {};
+    
+    activities.forEach(activity => {
+      const date = activity.date;
+      if (!groups[date]) {
+        groups[date] = [];
+      }
+      groups[date].push(activity);
+    });
+
+    return Object.entries(groups)
+      .map(([date, activities]) => ({ date, activities }))
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today';
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return 'Yesterday';
+    } else {
+      return date.toLocaleDateString('en-US', { 
+        weekday: 'long',
+        month: 'long', 
+        day: 'numeric'
+      });
+    }
+  };
 
   const renderActivity = () => {
     if (activityFeed.length === 0) {
@@ -420,30 +459,40 @@ export default function SocialsScreen() {
       );
     }
 
+    const groupedActivities = groupActivitiesByDate(activityFeed);
+
     return (
       <View style={styles.activityContainer}>
-        {activityFeed.map((activity, index) => (
-          <View 
-            key={`${activity.username}-${activity.badge}-${index}`}
-            style={[styles.activityCard, { backgroundColor: colors.cardBackground }]}
-          >
-            <View style={styles.activityHeader}>
-              <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
-              <View style={styles.activityInfo}>
-                <Text style={[styles.username, { color: colors.primary }]}>
-                  {activity.username}
-                </Text>
-                <Text style={[styles.achievement, { color: colors.text }]}>
-                  earned the <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text> badge!
-                </Text>
-                <Text style={[styles.date, { color: colors.textSecondary }]}>
-                  {new Date(activity.date).toLocaleDateString()}
+        {groupedActivities.map(({ date, activities }) => (
+          <View key={date} style={[styles.dayCard, { backgroundColor: colors.cardBackground }]}>
+            <Text style={[styles.dayHeader, { color: colors.primary }]}>
+              {formatDate(date)}
+            </Text>
+            {activities.map((activity, index) => (
+              <View 
+                key={`${activity.username}-${activity.badge}-${index}`}
+                style={[
+                  styles.activityCard,
+                  { backgroundColor: colors.background },
+                  index === activities.length - 1 && { marginBottom: 0 }
+                ]}
+              >
+                <View style={styles.activityHeader}>
+                  <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
+                  <View style={styles.activityInfo}>
+                    <Text style={[styles.username, { color: colors.primary }]}>
+                      {activity.username}
+                    </Text>
+                    <Text style={[styles.achievement, { color: colors.text }]}>
+                      earned the <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text> badge!
+                    </Text>
+                  </View>
+                </View>
+                <Text style={[styles.description, { color: colors.textSecondary }]}>
+                  {activity.badge_info.description}
                 </Text>
               </View>
-            </View>
-            <Text style={[styles.description, { color: colors.textSecondary }]}>
-              {activity.badge_info.description}
-            </Text>
+            ))}
           </View>
         ))}
       </View>
@@ -849,5 +898,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  dayCard: {
+    borderRadius: 12,
+    marginBottom: 16,
+    overflow: 'hidden',
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  dayHeader: {
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 12,
   },
 });
