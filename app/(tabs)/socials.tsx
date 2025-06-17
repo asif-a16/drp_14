@@ -26,6 +26,7 @@ interface BadgeActivity {
   date: string;
   user_id: string;
   likes: number;
+  isLiking?: boolean;
   badge_info: {
     days: number;
     title: string;
@@ -491,23 +492,51 @@ export default function SocialsScreen() {
                   </View>
                 </View>                <Text style={[styles.description, { color: colors.textSecondary }]}>
                   {activity.badge_info.description}
-                </Text>
-                <TouchableOpacity 
-                  style={styles.likeButton}
+                </Text>                <TouchableOpacity 
+                  style={[styles.likeButton, { opacity: activity.isLiking ? 0.5 : 1 }]}
                   onPress={async () => {
+                    if (activity.isLiking) return; // Prevent double-clicks
+
                     try {
+                      // Set temporary loading state
+                      setActivityFeed(prev => prev.map(act => 
+                        act.user_id === activity.user_id && 
+                        act.badge === activity.badge && 
+                        act.date === activity.date
+                          ? { ...act, isLiking: true }
+                          : act
+                      ));
+
                       await likeBadge(activity.user_id, activity.badge, activity.date);
-                      // Refresh the activity feed to show updated likes
+                      
+                      // Update locally first for immediate feedback
+                      setActivityFeed(prev => prev.map(act => 
+                        act.user_id === activity.user_id && 
+                        act.badge === activity.badge && 
+                        act.date === activity.date
+                          ? { ...act, likes: (act.likes || 0) + 1, isLiking: false }
+                          : act
+                      ));
+
+                      // Then refresh from server in the background
                       const updatedActivity = await getFriendBadgeActivity();
                       setActivityFeed(updatedActivity);
                     } catch (error) {
                       console.error('Error liking badge:', error);
+                      // Reset loading state on error
+                      setActivityFeed(prev => prev.map(act => 
+                        act.user_id === activity.user_id && 
+                        act.badge === activity.badge && 
+                        act.date === activity.date
+                          ? { ...act, isLiking: false }
+                          : act
+                      ));
                     }
                   }}
                 >
-                  <Text style={styles.likeIcon}>❤️</Text>
+                  <Text style={[styles.likeIcon, activity.isLiking && { opacity: 0.5 }]}>❤️</Text>
                   <Text style={[styles.likeCount, { color: colors.textSecondary }]}>
-                    {activity.likes}
+                    {activity.likes || 0}
                   </Text>
                 </TouchableOpacity>
               </View>

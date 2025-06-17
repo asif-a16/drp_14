@@ -886,26 +886,19 @@ async function awardBadge(badgeTitle: string): Promise<void> {
 }
 
 // Function to like a badge
-async function likeBadge(userId: string, badge: string, date: string): Promise<void> {  // First get current likes
-  const { data: current, error: fetchError } = await supabase
-    .from('badges')
-    .select('likes')
-    .eq('user_id', userId)
-    .eq('badge', badge)
-    .eq('date', date)
-    .single();
-
-  if (fetchError) throw fetchError;
-
-  // Then update with incremented value
-  const { error: updateError } = await supabase
-    .from('badges')
-    .update({ likes: (current?.likes || 0) + 1 })
-    .eq('user_id', userId)
-    .eq('badge', badge)
-    .eq('date', date);
-
-  if (updateError) throw updateError;
+async function likeBadge(userId: string, badge: string, date: string): Promise<void> {
+  try {
+    const { error } = await supabase.rpc('increment_badge_likes', {
+      p_user_id: userId,
+      p_badge: badge,
+      p_date: date
+    });
+    
+    if (error) throw error;
+  } catch (error) {
+    console.error('Error incrementing likes:', error);
+    throw error;
+  }
 }
 
 // Function to check and award badges based on streak
