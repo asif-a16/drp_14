@@ -87,29 +87,19 @@ export default function Account({ session }: { session: Session }) {
             'Please choose an image under 5MB in size.'
           )
           return
-        }
-
-        setUploading(true)
+        }        setUploading(true)
         try {
-          // Verify storage access before attempting upload
-          const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
-          
-          if (bucketsError) {
-            throw new Error('Unable to access storage. Please try again.')
-          }
-
-          const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
-          if (!avatarBucket) {
-            throw new Error('Avatar storage not available. Please try again later.')
-          }
-
           const base64FileData = result.assets[0].base64
           if (!base64FileData) {
             throw new Error('No image data available')
           }
 
           const userId = session?.user.id
-          const filePath = `${userId}.jpg` // Store directly with user ID as filename
+          if (!userId) {
+            throw new Error('User ID not available')
+          }
+
+          const filePath = `${userId}.jpg` // Store with user ID as filename
           
           const { error: uploadError } = await supabase.storage
             .from('avatars')
@@ -119,31 +109,37 @@ export default function Account({ session }: { session: Session }) {
             })
 
           if (uploadError) throw uploadError
-
+          
           console.log('Image uploaded successfully, getting public URL...')
-          const { data } = supabase.storage
+          const { data: urlData } = supabase.storage
             .from('avatars')
             .getPublicUrl(filePath)
             
-          console.log('Got public URL:', data.publicUrl)
+          if (!urlData?.publicUrl) {
+            throw new Error('Failed to get public URL for uploaded image')
+          }
+            
+          console.log('Got public URL:', urlData.publicUrl)
           console.log('Updating profile with new avatar URL...')
 
           const { error: updateError } = await supabase
-            .from('profiles')
-            .update({ avatar_url: data.publicUrl })
+            .from('profiles')            .update({ avatar_url: urlData.publicUrl })
             .eq('id', session?.user.id)
 
           if (updateError) throw updateError
 
           console.log('Profile updated, refreshing data...')
-          setAvatarUrl(data.publicUrl)
+          setAvatarUrl(urlData.publicUrl)
           await getProfile()
           console.log('Profile refresh complete')
-          Alert.alert('Success', 'Profile picture updated!')
-        } catch (error) {
+          Alert.alert('Success', 'Profile picture updated!')        } catch (error) {
           if (error instanceof Error) {
             console.error('Upload error:', error)
-            Alert.alert('Error', error.message)
+            Alert.alert(
+              'Upload Error',
+              'There was an error uploading your avatar. Please try again. ' +
+              (error.message.includes('storage') ? 'Storage error: ' + error.message : '')
+            )
           }
         }
       }
