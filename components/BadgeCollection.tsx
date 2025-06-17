@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../contexts/ThemeContext';
+import { getUserBadges, supabase } from '../lib/supabase';
+import { IconSymbol } from './ui/IconSymbol';
 
 interface BadgeCollectionProps {
   cs: number;
@@ -15,21 +17,28 @@ interface BadgeItem {
   category: 'starter' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'milestone' | 'legendary';
 }
 
-const BADGES: BadgeItem[] = [
+interface BadgeWithLikes extends BadgeItem {
+  likes?: number;
+  hasLiked?: boolean;
+  isLiking?: boolean;
+  dateAchieved?: string;
+}
+
+const BADGES: BadgeWithLikes[] = [
   // Starter Badges (1-7 days)
   { days: 1, title: 'First Step', description: 'Log your very first meal', emoji: '👶', category: 'starter' },
   { days: 3, title: 'Getting Started', description: 'Three days of tracking', emoji: '🌿', category: 'starter' },
   { days: 5, title: 'Work Week', description: 'Five days of dedication', emoji: '💼', category: 'starter' },
   { days: 7, title: 'Week Warrior', description: 'One full week of tracking', emoji: '🏆', category: 'weekly' },
-  
+
   // Weekly Badges (1-4 weeks)
   { days: 14, title: 'Two Week Champion', description: 'Fortnight of dedication', emoji: '👑', category: 'weekly' },
   { days: 21, title: 'Three Weeks', description: 'Habit formation complete', emoji: '🧠', category: 'weekly' },
-  
+
   // Monthly Badges (1 month and beyond)
   { days: 28, title: 'February Complete', description: 'Leap year or not', emoji: '📅', category: 'weekly' },
   { days: 31, title: 'January Champion', description: 'Longest month mastered', emoji: '🎊', category: 'monthly' },
-  
+
   // Extended Monthly (30-60 days)
   { days: 32, title: 'Chess Master', description: '32 pieces, 32 days', emoji: '♟️', category: 'monthly' },
   { days: 33, title: 'Double Trouble', description: 'Thirty-three and free', emoji: '🎸', category: 'monthly' },
@@ -41,7 +50,7 @@ const BADGES: BadgeItem[] = [
   { days: 50, title: 'Half Century', description: 'Golden milestone reached', emoji: '🏅', category: 'milestone' },
   { days: 55, title: 'Speed Limit', description: 'Highway to success', emoji: '🛣️', category: 'monthly' },
   { days: 60, title: 'Two Months', description: 'Sixty days of glory', emoji: '🥇', category: 'milestone' },
-  
+
   // Quarterly Achievements (60-100 days)
   { days: 65, title: 'Retirement Age', description: 'Senior streak status', emoji: '👴', category: 'quarterly' },
   { days: 70, title: 'Septuagenarian', description: 'Seventy days strong', emoji: '🎭', category: 'quarterly' },
@@ -54,7 +63,7 @@ const BADGES: BadgeItem[] = [
   { days: 95, title: 'Nearly Century', description: 'Almost at 100', emoji: '🏁', category: 'quarterly' },
   { days: 99, title: 'One Away', description: 'So close to greatness', emoji: '🤏', category: 'quarterly' },
   { days: 100, title: 'Century Club', description: 'Triple digit mastery', emoji: '💯', category: 'milestone' },
-  
+
   // Milestone Achievements (100-365 days)
   { days: 111, title: 'Triple Ones', description: 'Lucky number sequence', emoji: '🎯', category: 'milestone' },
   { days: 120, title: 'Four Months', description: 'Third of a year', emoji: '🗓️', category: 'milestone' },
@@ -68,7 +77,7 @@ const BADGES: BadgeItem[] = [
   { days: 270, title: 'Nine Months', description: 'Full term commitment', emoji: '👶', category: 'milestone' },
   { days: 300, title: 'Triple Century', description: 'Spartan dedication', emoji: '⚔️', category: 'milestone' },
   { days: 333, title: 'Triple Threes', description: 'Divine perfection', emoji: '👼', category: 'milestone' },
-  
+
   // Yearly Achievements (365+ days)
   { days: 365, title: 'Annual Legend', description: 'One full year mastered', emoji: '🏆', category: 'yearly' },
   { days: 400, title: 'Quad Century', description: 'Four hundred days strong', emoji: '💪', category: 'yearly' },
@@ -85,7 +94,7 @@ const BADGES: BadgeItem[] = [
   { days: 900, title: 'Nine Hundred', description: 'Almost to the grand', emoji: '🔥', category: 'yearly' },
   { days: 999, title: 'Triple Nines', description: 'One day from perfection', emoji: '🎯', category: 'yearly' },
   { days: 1000, title: 'Millennium Master', description: 'One thousand days legend', emoji: '🌍', category: 'legendary' },
-  
+
   // Legendary Achievements (1000+ days)
   { days: 1095, title: 'Three Year Titan', description: 'Triple year mastery', emoji: '🦾', category: 'legendary' },
   { days: 1111, title: 'Quad Ones', description: 'Perfect alignment', emoji: '🎭', category: 'legendary' },
@@ -123,9 +132,173 @@ const BADGES: BadgeItem[] = [
 
 export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
   const { colors } = useTheme();
+  const [badgesWithLikes, setBadgesWithLikes] = useState<BadgeWithLikes[]>(BADGES);
+  const [loading, setLoading] = useState(true);
+  const [userId, setUserId] = useState<string | null>(null);
 
   let currentStreak = cs || 0;
   let maxStreak = ms || 0;
+
+  // Get current user ID
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUserId(session?.user?.id || null);
+    });
+  }, []);
+
+  // Set up real-time likes subscription
+  useEffect(() => {
+    if (!userId) return;
+    // Channel for regular INSERT events on badge_likes
+    const badgeLikesChannel = supabase
+      .channel('badge_likes_inserts')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'badge_likes',
+        },
+        (payload) => {
+          console.log('Badge like inserted:', payload);
+          const payloadData = payload.new;
+          const { badge_owner_id, badge, badge_date } = payloadData as any;
+
+          if (badge_owner_id === userId) {
+            // Someone liked our badge, update the UI
+            setBadgesWithLikes(prev => prev.map(badgeItem => {
+              if (badgeItem.title === badge && badgeItem.dateAchieved === badge_date) {
+                return {
+                  ...badgeItem,
+                  likes: (badgeItem.likes || 0) + 1
+                };
+              }
+              return badgeItem;
+            }));
+          }
+        }
+      )
+      .subscribe();
+
+    // Channel for DELETE events via the log table
+    const deleteLogChannel = supabase
+      .channel('badge_likes_deletes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT', // We're listening for INSERTs to the log table
+          schema: 'public',
+          table: 'deleted_rows_log',
+        },
+        (payload) => {
+          console.log('Delete log entry:', payload);
+          const logData = payload.new;
+
+          // Only process if this log entry is for badge_likes table
+          if (logData.table_name === 'badge_likes') {
+            const deletedRowData = logData.row_data;
+            const { badge_owner_id, badge, badge_date } = deletedRowData as any;
+
+            console.log('Badge like deleted:', deletedRowData);
+
+            if (badge_owner_id === userId) {
+              // Someone unliked our badge, update the UI
+              setBadgesWithLikes(prev => prev.map(badgeItem => {
+                if (badgeItem.title === badge && badgeItem.dateAchieved === badge_date) {
+                  return {
+                    ...badgeItem,
+                    likes: Math.max((badgeItem.likes || 0) - 1, 0)
+                  };
+                }
+                return badgeItem;
+              }));
+            }
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(badgeLikesChannel);
+      supabase.removeChannel(deleteLogChannel);
+    };
+  }, [userId]);
+
+  // Fetch likes data for earned badges
+  useEffect(() => {
+    const fetchLikesData = async () => {
+      try {
+        // Get user's actual badges from database
+        const userBadges = await getUserBadges();
+
+        // Create a map of earned badges with their achievement dates
+        const earnedBadgesMap = new Map(
+          userBadges.map(badge => [badge.title, badge.date_achieved])
+        );
+        // console.log('Earned badges map:', earnedBadgesMap);
+
+        // Update badges with likes data for earned ones
+        const updatedBadges = await Promise.all(
+          BADGES.map(async (badge) => {
+            const dateAchieved = earnedBadgesMap.get(badge.title);
+            if (dateAchieved && maxStreak >= badge.days) {
+              // This badge is earned, fetch likes data
+              try {
+                // console.log(`Fetching likes for badge: ${badge.title}, date: ${dateAchieved}, userId: ${userId}`);
+                // Get actual likes count from database using correct table name
+                const { data: likesData, error } = await supabase
+                  .from('badge_likes')
+                  .select('*')
+                  .eq('badge_owner_id', userId)
+                  .eq('badge', badge.title)
+                  .eq('badge_date', dateAchieved);
+
+                if (error) {
+                  console.error('Error fetching likes:', error);
+                  throw error;
+                }
+
+                // console.log(`Likes data for ${badge.title}:`, likesData);
+                const likes = likesData?.length || 0;
+                const hasLiked = false; // Can't like own badges
+
+                return {
+                  ...badge,
+                  likes,
+                  hasLiked,
+                  dateAchieved,
+                  isLiking: false
+                };
+              } catch (error) {
+                console.error('Error fetching likes for badge:', badge.title, error);
+                return {
+                  ...badge,
+                  dateAchieved,
+                  likes: 0,
+                  hasLiked: false,
+                  isLiking: false
+                };
+              }
+            }
+            return badge;
+          })
+        );
+
+        // console.log('Final updated badges:', updatedBadges.filter(b => b.dateAchieved));
+        setBadgesWithLikes(updatedBadges);
+      } catch (error) {
+        console.error('Error fetching badges data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (maxStreak > 0 && userId) {
+      fetchLikesData();
+    } else {
+      setLoading(false);
+    }
+  }, [maxStreak, userId]);
 
   const getCategoryColor = (category: BadgeItem['category']) => {
     switch (category) {
@@ -153,7 +326,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
 
   const getStatusMessage = (targetDays: number, isEarned: boolean, progress: number) => {
     if (isEarned) return 'Achieved! 🎉';
-    
+
     const remaining = targetDays - maxStreak;
     if (remaining === 1) return `${remaining} day to go!`;
     if (remaining <= 5) return `Only ${remaining} days left!`;
@@ -164,7 +337,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
 
   // Show only limited badges with ellipses
   const earnedBadges = BADGES.filter(badge => maxStreak >= badge.days);
-  const upcomingBadges = BADGES.filter(badge => maxStreak < badge.days);  
+  const upcomingBadges = BADGES.filter(badge => maxStreak < badge.days);
   // Show last 3 earned and next 5 upcoming
   const recentEarned = earnedBadges.slice(-3); // Remove .reverse() to show in correct order
   const nextUpcoming = upcomingBadges.slice(0, 5);
@@ -197,6 +370,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
         {recentEarned.map((badge) => {
           const progressColor = getCategoryColor(badge.category);
           const statusMessage = 'Achieved! 🎉';
+          const badgeWithLikes = badgesWithLikes.find(b => b.title === badge.title);
 
           return (
             <View key={`earned-${badge.days}`} style={[
@@ -214,7 +388,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
                   <View style={styles.achievementText}>
                     <Text style={[
                       styles.achievementTitle,
-                      { 
+                      {
                         color: colors.text,
                         fontWeight: 'bold'
                       }
@@ -261,13 +435,32 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
                 </View>
                 <Text style={[
                   styles.progressText,
-                  { 
+                  {
                     color: getCategoryColor(badge.category),
                     fontWeight: 'bold'
                   }
                 ]}>
                   {statusMessage}
                 </Text>
+              </View>
+
+              {/* Likes Section for Earned Badges */}
+              <View style={styles.likesSection}>
+                <View style={styles.likesContainer}>
+                  <IconSymbol
+                    size={20}
+                    name="heart.fill"
+                    color={colors.warning}
+                  />
+                  <Text style={[styles.likesText, { color: colors.text }]}>
+                    {badgeWithLikes!.likes || 0} like{(badgeWithLikes!.likes || 0) !== 1 ? 's' : ''}
+                  </Text>
+                </View>
+                {badgeWithLikes!.dateAchieved && (
+                  <Text style={[styles.achievedDateText, { color: colors.textSecondary }]}>
+                    Earned {new Date(badgeWithLikes!.dateAchieved).toLocaleDateString()}
+                  </Text>
+                )}
               </View>
             </View>
           );
@@ -296,7 +489,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
                   <View style={styles.achievementText}>
                     <Text style={[
                       styles.achievementTitle,
-                      { 
+                      {
                         color: colors.textSecondary,
                         fontWeight: '600'
                       }
@@ -343,7 +536,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
                 </View>
                 <Text style={[
                   styles.progressText,
-                  { 
+                  {
                     color: colors.textSecondary,
                     fontWeight: '500'
                   }
@@ -380,7 +573,7 @@ export default function BadgeCollection({ cs, ms }: BadgeCollectionProps) {
           🎯 Overall Progress
         </Text>
         <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-          {earnedCount > 0 
+          {earnedCount > 0
             ? `You've unlocked ${earnedCount} badge${earnedCount !== 1 ? 's' : ''}! ${BADGES.length - earnedCount} more to discover.`
             : `Start your streak journey! Your first badge is just ${BADGES[0].days} day away.`
           }
@@ -536,5 +729,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontStyle: 'italic',
     textAlign: 'center',
+  },
+  likesSection: {
+    marginTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
+    paddingTop: 8,
+  },
+  likesContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  likesText: {
+    fontSize: 18,
+    marginLeft: 6,
+    fontWeight: '600',
+    color: 'black',
+  },
+  achievedDateText: {
+    fontSize: 12,
+    marginTop: 4,
+    fontStyle: 'italic',
   },
 });

@@ -475,6 +475,14 @@ export default function SocialsScreen() {
       groups[date].push(activity);
     });
 
+    // Sort activities within each date group by days required (descending - more days first)
+    Object.keys(groups).forEach(date => {
+      groups[date].sort((a, b) => {
+        // Sort by badge days (descending - higher days first)
+        return b.badge_info.days - a.badge_info.days;
+      });
+    });
+
     return Object.entries(groups)
       .map(([date, activities]) => ({ date, activities }))
       .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

@@ -15,6 +15,7 @@ export default function StreaksScreen() {
   const [streakData, setStreakData] = useState<{ streak: number; maxStreak: number }>({ streak: 0, maxStreak: 0 });
   const [loading, setLoading] = useState(true);
   const screenStartTime = useRef<number | null>(null);
+  const trackingInvalidated = useRef<boolean>(false);
 
   const fetchStreakData = async () => {
     try {
@@ -35,11 +36,12 @@ export default function StreaksScreen() {
       
       // Start tracking time
       screenStartTime.current = Date.now();
+      trackingInvalidated.current = false;
       console.log('Streaks screen focused, started tracking time');
       
       return () => {
-        // Screen unfocused - end tracking
-        if (screenStartTime.current !== null) {
+        // Screen unfocused - end tracking only if not invalidated
+        if (screenStartTime.current !== null && !trackingInvalidated.current) {
           const duration = Math.round((Date.now() - screenStartTime.current) / 1000);
           console.log(`Streaks screen unfocused after ${duration} seconds`);
           
@@ -47,9 +49,10 @@ export default function StreaksScreen() {
           if (duration > 0 && duration < 3600) { // 0 seconds to 1 hour
             trackScreenDuration('streaks', duration);
           }
-          
-          screenStartTime.current = null;
         }
+        
+        screenStartTime.current = null;
+        trackingInvalidated.current = false;
       };
     }, [])
   );
