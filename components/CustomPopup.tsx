@@ -85,20 +85,20 @@ export default function CustomPopup({
           <View style={[styles.iconContainer, { backgroundColor: typeStyles.backgroundColor }]}>
             <Text style={styles.icon}>{typeStyles.icon}</Text>
           </View>
-          
-          {title && <Text style={styles.title}>{title}</Text>}
-          
+
+          {title ? <Text style={styles.title}>{title}</Text> : null}
+
           <Text style={styles.message}>{message}</Text>
           
           <View style={styles.buttonContainer}>
-            {showCancel && (
+            {showCancel ? (
               <TouchableOpacity
                 style={[styles.button, styles.cancelButton]}
                 onPress={onClose}
               >
                 <Text style={styles.cancelButtonText}>{cancelText}</Text>
               </TouchableOpacity>
-            )}
+            ) : null}
             
             <TouchableOpacity
               style={[

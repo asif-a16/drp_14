@@ -15,6 +15,11 @@ import { IconSymbol } from '../components/ui/IconSymbol';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
 
+const addTimestampToUrl = (url: string) => {
+  const timestamp = new Date().getTime();
+  return `${url}?t=${timestamp}`;
+};
+
 function MainApp() {
   const colorScheme = useColorScheme();
   const { colors } = useTheme();
@@ -56,9 +61,8 @@ function MainApp() {
         .eq('id', userId)
         .single();
 
-      if (error) throw error;
-      if (data?.avatar_url) {
-        setAvatarUrl(data.avatar_url);
+      if (error) throw error;      if (data?.avatar_url) {
+        setAvatarUrl(addTimestampToUrl(data.avatar_url));
       }
     } catch (error) {
       console.error('Error fetching profile:', error);
@@ -87,6 +91,34 @@ function MainApp() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!session?.user?.id) return;
+
+    // Subscribe to changes in the profiles table for the current user
+    const subscription = supabase
+      .channel('profile-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'profiles',
+          filter: `id=eq.${session.user.id}`,
+        },        (payload: { new: { avatar_url?: string } }) => {
+          console.log('Profile changed:', payload);
+          const newAvatarUrl = payload.new?.avatar_url;
+          if (newAvatarUrl) {
+            setAvatarUrl(addTimestampToUrl(newAvatarUrl));
+          }
+        }
+      )
+      .subscribe();
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [session?.user?.id]);
 
   // Show loading while checking session and onboarding status
   if (sessionLoading || onboardingLoading) {
@@ -148,7 +180,7 @@ function MainApp() {
                     />
                   ) : (
                     <Text style={styles.profileInitial}>
-                      {session?.user?.email?.charAt(0).toUpperCase() || 'U'}
+                      {(session?.user?.email?.charAt(0) || 'U').toUpperCase()}
                     </Text>
                   )}
                 </TouchableOpacity>

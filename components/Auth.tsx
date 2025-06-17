@@ -170,7 +170,7 @@ export default function Auth() {
         </View>
 
         {/* Show username field only during sign up */}
-        {isSignUp && (
+        {isSignUp ? (
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Username</Text>
             <TextInput
@@ -182,7 +182,7 @@ export default function Auth() {
               autoCapitalize={'none'}
             />
           </View>
-        )}
+        ) : null}
 
         <View style={styles.buttonContainer}>
           {isSignUp ? (

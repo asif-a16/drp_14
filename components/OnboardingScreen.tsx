@@ -81,14 +81,14 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
         <Text style={styles.description}>{currentPageData.description}</Text>
 
         {/* Optional Image */}
-        {currentPageData.image && (
+        {currentPageData.image ? (
           <View style={styles.imageContainer}>
             <Image source={currentPageData.image} style={styles.image} resizeMode="contain" />
           </View>
-        )}
+        ) : null}
 
         {/* Features List */}
-        {currentPageData.features && (
+        {currentPageData.features ? (
           <View style={styles.featuresContainer}>
             {currentPageData.features.map((feature, index) => (
               <View key={index} style={styles.featureItem}>
@@ -100,15 +100,15 @@ export default function OnboardingScreen({ onComplete }: OnboardingScreenProps) 
               </View>
             ))}
           </View>
-        )}
+        ) : null}
 
         {/* Navigation Buttons - Moved inside ScrollView */}
         <View style={styles.navigationContainer}>
-          {currentPage > 0 && (
+          {currentPage > 0 ? (
             <TouchableOpacity style={styles.previousButton} onPress={handlePrevious}>
               <Text style={styles.previousText}>Previous</Text>
             </TouchableOpacity>
-          )}
+          ) : null}
           
           <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
             <Text style={styles.nextText}>

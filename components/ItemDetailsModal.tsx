@@ -43,33 +43,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
     setShowConfirmDelete(true);
   };
 
-  const handleLogAgain = async () => {
-    if (!item) return;
-
-    setError('');
-    setLoading(true);
-    
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      await registerIntake({
-        name: item.name,
-        points: item.points,
-        date: today,
-      });
-      showPopup('Food logged again successfully!', 'success');
-      setTimeout(() => {
-        hidePopup();
-        onDelete(); // This will trigger a refresh of the data
-        handleClose();
-      }, 1500);
-    } catch (error) {
-      console.error('Error logging food again:', error);
-      showPopup('Failed to log food again. Please try again.', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const performDelete = async () => {
     if (!item) return;
 
@@ -192,19 +165,6 @@ export default function ItemDetailsModal({ visible, item, onClose, onDelete }: I
                   onPress={handleClose}
                 >
                   <Text style={[styles.closeButtonText, { color: colors.textSecondary }]}>Close</Text>
-                </TouchableOpacity>
-                
-                <TouchableOpacity
-                  style={[styles.button, styles.logAgainButton, { 
-                    backgroundColor: colors.primary,
-                    shadowColor: colors.primary,
-                  }]}
-                  onPress={handleLogAgain}
-                  disabled={loading}
-                >
-                  <Text style={styles.logAgainButtonText}>
-                    {loading ? 'Logging...' : 'Log Again'}
-                  </Text>
                 </TouchableOpacity>
                 
                 <TouchableOpacity
@@ -367,19 +327,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: 'white',
-  },
-  logAgainButton: {
-    backgroundColor: '#7c3aed',
-    shadowColor: '#7c3aed',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-  logAgainButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: 'white',
-    textAlign: 'center',
   },
 });
