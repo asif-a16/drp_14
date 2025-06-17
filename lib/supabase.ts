@@ -885,6 +885,29 @@ async function awardBadge(badgeTitle: string): Promise<void> {
   if (error) throw error;
 }
 
+// Function to like a badge
+async function likeBadge(userId: string, badge: string, date: string): Promise<void> {  // First get current likes
+  const { data: current, error: fetchError } = await supabase
+    .from('badges')
+    .select('likes')
+    .eq('user_id', userId)
+    .eq('badge', badge)
+    .eq('date', date)
+    .single();
+
+  if (fetchError) throw fetchError;
+
+  // Then update with incremented value
+  const { error: updateError } = await supabase
+    .from('badges')
+    .update({ likes: (current?.likes || 0) + 1 })
+    .eq('user_id', userId)
+    .eq('badge', badge)
+    .eq('date', date);
+
+  if (updateError) throw updateError;
+}
+
 // Function to check and award badges based on streak
 async function checkAndAwardBadges(streak: number): Promise<(BadgeDefinition & { date_achieved: string })[]> {
   const newBadges: (BadgeDefinition & { date_achieved: string })[] = [];
@@ -955,6 +978,8 @@ async function getFriendBadgeActivity(): Promise<Array<{
   badge: string;
   date: string;
   badge_info: BadgeDefinition;
+  user_id: string;
+  likes: number;
 }>> {
   const {
     data: { user },
@@ -978,7 +1003,9 @@ async function getFriendBadgeActivity(): Promise<Array<{
     .map(f => f.user_id === user.id ? f.friend_id : f.user_id)
     .filter(Boolean);
 
-  if (friendIds.length === 0) return [];  // Get badge activity for all friends
+  if (friendIds.length === 0) return [];
+
+  // Get badge activity for all friends
   const { data: badgeActivity, error: badgeError } = await supabase
     .from('badges')
     .select('*')
@@ -1008,11 +1035,13 @@ async function getFriendBadgeActivity(): Promise<Array<{
     username: usernameMap[activity.user_id] || 'Unknown User',
     badge: activity.badge,
     date: activity.date,
-    badge_info: BADGE_DEFINITIONS[activity.badge]
+    badge_info: BADGE_DEFINITIONS[activity.badge],
+    user_id: activity.user_id,
+    likes: activity.likes || 0
   }));
 }
 
-export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, subscribeToStreakUpdates };
+export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, likeBadge, subscribeToStreakUpdates };
 export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData, StoredBadge, UserData, UserPoints };
 
   export {

@@ -1,5 +1,5 @@
 import { useTheme } from '@/contexts/ThemeContext';
-import { getFriendBadgeActivity, supabase } from '@/lib/supabase';
+import { getFriendBadgeActivity, likeBadge, supabase } from '@/lib/supabase';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -24,6 +24,8 @@ interface BadgeActivity {
   username: string;
   badge: string;
   date: string;
+  user_id: string;
+  likes: number;
   badge_info: {
     days: number;
     title: string;
@@ -487,10 +489,27 @@ export default function SocialsScreen() {
                       earned the <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text> badge!
                     </Text>
                   </View>
-                </View>
-                <Text style={[styles.description, { color: colors.textSecondary }]}>
+                </View>                <Text style={[styles.description, { color: colors.textSecondary }]}>
                   {activity.badge_info.description}
                 </Text>
+                <TouchableOpacity 
+                  style={styles.likeButton}
+                  onPress={async () => {
+                    try {
+                      await likeBadge(activity.user_id, activity.badge, activity.date);
+                      // Refresh the activity feed to show updated likes
+                      const updatedActivity = await getFriendBadgeActivity();
+                      setActivityFeed(updatedActivity);
+                    } catch (error) {
+                      console.error('Error liking badge:', error);
+                    }
+                  }}
+                >
+                  <Text style={styles.likeIcon}>❤️</Text>
+                  <Text style={[styles.likeCount, { color: colors.textSecondary }]}>
+                    {activity.likes}
+                  </Text>
+                </TouchableOpacity>
               </View>
             ))}
           </View>
@@ -914,5 +933,20 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     marginBottom: 12,
+  },
+  likeButton: {
+    position: 'absolute',
+    bottom: 8,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 8,
+  },
+  likeIcon: {
+    fontSize: 16,
+    marginRight: 4,
+  },
+  likeCount: {
+    fontSize: 14,
   },
 });
