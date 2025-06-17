@@ -775,60 +775,203 @@ async function debugShowRealAnalytics(): Promise<{ success: boolean; message: st
   }
 }
 
-// Helper function to initialize storage
-export async function initializeStorage() {
-  try {
-    // Try to get bucket info first
-    const { data: buckets, error: bucketsError } = await supabase.storage.listBuckets()
-    
-    if (bucketsError) {
-      console.error('Error listing buckets:', bucketsError)
-      return
-    }
-
-    const avatarBucket = buckets?.find(bucket => bucket.name === 'avatars')
-    
-    if (!avatarBucket) {
-      // Create the avatars bucket if it doesn't exist
-      const { data, error } = await supabase.storage.createBucket('avatars', {
-        public: true,
-        fileSizeLimit: 5242880, // 5MB in bytes
-      })
-      
-      if (error) {
-        console.error('Error creating bucket:', error)
-        return
-      }
-      
-      console.log('Successfully created avatars bucket')
-    }
-  } catch (error) {
-    console.error('Error initializing storage:', error)
-  }
+// Badge types and definitions
+interface BadgeDefinition {
+  days: number;
+  title: string;
+  description: string;
+  emoji: string;
+  category: 'starter' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'milestone' | 'legendary';
 }
 
-export {
-  checkUserDataPermissions,
-  createOrUpdateUserDataRecord,
-  debugShowRealAnalytics,
-  debugUpdateUserMetrics,
-  deleteIntake,
-  formatDateString,
-  getAllFoodItems,
-  getAllIntakes,
-  getPastPoints,
-  getTodayDateString,
-  getUserAnalytics,
-  getUserPoints,
-  getUserStreak,
-  registerIntake,
-  searchFoodItems,
-  supabase,
-  trackLogFoodPressed,
-  trackScreenDuration,
-  updateIntake,
-  validateUserDataTable
+interface StoredBadge {
+  user_id: string;
+  badge: string;  // This is the title of the badge
+  date: string;   // ISO date string
+}
+
+// Badge definitions map - maps badge titles to their full definitions
+const BADGE_DEFINITIONS: { [key: string]: BadgeDefinition } = {
+  'First Step': { days: 1, title: 'First Step', description: 'Log your very first meal', emoji: '👶', category: 'starter' },
+  'Getting Started': { days: 3, title: 'Getting Started', description: 'Three days of tracking', emoji: '🌿', category: 'starter' },
+  'Work Week': { days: 5, title: 'Work Week', description: 'Five days of dedication', emoji: '💼', category: 'starter' },
+  'Week Warrior': { days: 7, title: 'Week Warrior', description: 'One full week of tracking', emoji: '🏆', category: 'weekly' },
+  'Two Week Champion': { days: 14, title: 'Two Week Champion', description: 'Fortnight of dedication', emoji: '👑', category: 'weekly' },
+  'Three Weeks': { days: 21, title: 'Three Weeks', description: 'Habit formation complete', emoji: '🧠', category: 'weekly' },
+  'February Complete': { days: 28, title: 'February Complete', description: 'Leap year or not', emoji: '📅', category: 'weekly' },
+  'January Champion': { days: 31, title: 'January Champion', description: 'Longest month mastered', emoji: '🎊', category: 'monthly' }
+  // Add more badges as needed
 };
 
-  export type { FoodItem, IntakeData, IntakeItem, PastPointsData, UserData, UserPoints };
+// Function to transform a stored badge into a full badge definition with achievement date
+function transformBadge(storedBadge: StoredBadge): BadgeDefinition & { date_achieved: string } {
+  const definition = BADGE_DEFINITIONS[storedBadge.badge];
+  if (!definition) {
+    throw new Error(`Unknown badge: ${storedBadge.badge}`);
+  }
+  return {
+    ...definition,
+    date_achieved: storedBadge.date
+  };
+}
+
+// Function to get all badges for the current user
+async function getUserBadges(): Promise<(BadgeDefinition & { date_achieved: string })[]> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { data, error } = await supabase
+    .from('badges')
+    .select('*')
+    .eq('user_id', user.id);
+
+  if (error) throw error;
+
+  return (data || []).map(badge => transformBadge(badge as StoredBadge));
+}
+
+// Function to check if a user has a specific badge
+async function hasBadge(badgeTitle: string): Promise<boolean> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  const { data, error } = await supabase
+    .from('badges')
+    .select('*')
+    .eq('user_id', user.id)
+    .eq('badge', badgeTitle)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return !!data;
+}
+
+// Function to award a badge to a user
+async function awardBadge(badgeTitle: string): Promise<void> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  // Check if badge exists in definitions
+  if (!BADGE_DEFINITIONS[badgeTitle]) {
+    throw new Error(`Unknown badge: ${badgeTitle}`);
+  }
+
+  // Don't award if user already has this badge
+  const hasExisting = await hasBadge(badgeTitle);
+  if (hasExisting) return;
+
+  // Award the badge
+  const { error } = await supabase
+    .from('badges')
+    .insert({
+      user_id: user.id,
+      badge: badgeTitle,
+      date: new Date().toISOString().split('T')[0] // Store just the date portion
+    });
+
+  if (error) throw error;
+}
+
+// Function to check and award badges based on streak
+async function checkAndAwardBadges(streak: number): Promise<(BadgeDefinition & { date_achieved: string })[]> {
+  const newBadges: (BadgeDefinition & { date_achieved: string })[] = [];
+
+  // Get all badges that should be awarded for this streak
+  const badgesToCheck = Object.values(BADGE_DEFINITIONS)
+    .filter(def => def.days <= streak)
+    .map(def => def.title);
+
+  for (const badgeTitle of badgesToCheck) {
+    const hasThisBadge = await hasBadge(badgeTitle);
+    if (!hasThisBadge) {
+      await awardBadge(badgeTitle);
+      newBadges.push({
+        ...BADGE_DEFINITIONS[badgeTitle],
+        date_achieved: new Date().toISOString().split('T')[0]
+      });
+    }
+  }
+
+  return newBadges;
+}
+
+// Subscribe to user_stats changes to check for new badges when streaks update
+async function subscribeToStreakUpdates(onUpdate: (streak: number) => void): Promise<() => void> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  // Subscribe to changes in user_stats for this user
+  const subscription = supabase
+    .channel('user_stats_changes')
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'user_stats',
+        filter: `user_id=eq.${user.id}`
+      },
+      async (payload: any) => {
+        // Check if streak or max_streak changed
+        const newStreak = payload.new.streak || 0;
+        const newMaxStreak = payload.new.max_streak || 0;
+        const maxStreakToCheck = Math.max(newStreak, newMaxStreak);
+        
+        // Check for new badges based on the new streak values
+        if (maxStreakToCheck > 0) {
+          await checkAndAwardBadges(maxStreakToCheck);
+          onUpdate(maxStreakToCheck);
+        }
+      }
+    )
+    .subscribe();
+
+  // Return an unsubscribe function
+  return () => {
+    subscription.unsubscribe();
+  };
+}
+
+export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getUserBadges, hasBadge, subscribeToStreakUpdates };
+export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData, StoredBadge, UserData, UserPoints };
+
+  export {
+    checkUserDataPermissions,
+    createOrUpdateUserDataRecord,
+    debugShowRealAnalytics,
+    debugUpdateUserMetrics,
+    deleteIntake,
+    formatDateString,
+    getAllFoodItems,
+    getAllIntakes,
+    getPastPoints,
+    getTodayDateString,
+    getUserAnalytics,
+    getUserPoints,
+    getUserStreak,
+    registerIntake,
+    searchFoodItems,
+    supabase,
+    trackLogFoodPressed,
+    trackScreenDuration,
+    updateIntake,
+    validateUserDataTable
+  };
 
