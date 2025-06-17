@@ -886,17 +886,52 @@ async function awardBadge(badgeTitle: string): Promise<void> {
 }
 
 // Function to like a badge
-async function likeBadge(userId: string, badge: string, date: string): Promise<void> {
+async function likeBadge(userId: string, badge: string, date: string): Promise<boolean> {
   try {
-    const { error } = await supabase.rpc('increment_badge_likes', {
-      p_user_id: userId,
+    const { data, error } = await supabase.rpc('like_badge', {
+      p_badge_owner_id: userId,
       p_badge: badge,
-      p_date: date
+      p_badge_date: date
     });
     
     if (error) throw error;
+    return !!data; // returns true if the like was added, false if already liked
   } catch (error) {
-    console.error('Error incrementing likes:', error);
+    console.error('Error liking badge:', error);
+    throw error;
+  }
+}
+
+// Function to unlike a badge
+async function unlikeBadge(userId: string, badge: string, date: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('unlike_badge', {
+      p_badge_owner_id: userId,
+      p_badge: badge,
+      p_badge_date: date
+    });
+    
+    if (error) throw error;
+    return !!data; // returns true if the like was removed, false if it wasn't liked
+  } catch (error) {
+    console.error('Error unliking badge:', error);
+    throw error;
+  }
+}
+
+// Function to check if a user has liked a specific badge
+async function hasLikedBadge(ownerId: string, badge: string, date: string): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc('has_liked_badge', {
+      p_badge_owner_id: ownerId,
+      p_badge: badge,
+      p_badge_date: date
+    });
+    
+    if (error) throw error;
+    return !!data;
+  } catch (error) {
+    console.error('Error checking if badge is liked:', error);
     throw error;
   }
 }
@@ -1022,19 +1057,31 @@ async function getFriendBadgeActivity(): Promise<Array<{
   const usernameMap = Object.fromEntries(
     profiles.map(p => [p.id, p.username])
   );
+  // Get like status for each badge
+  const enrichedActivity = await Promise.all(
+    badgeActivity.map(async (activity: any) => {
+      const hasLiked = await hasLikedBadge(
+        activity.user_id,
+        activity.badge,
+        activity.date
+      );
 
-  // Transform and enrich the data
-  return badgeActivity.map((activity: any) => ({
-    username: usernameMap[activity.user_id] || 'Unknown User',
-    badge: activity.badge,
-    date: activity.date,
-    badge_info: BADGE_DEFINITIONS[activity.badge],
-    user_id: activity.user_id,
-    likes: activity.likes || 0
-  }));
+      return {
+        username: usernameMap[activity.user_id] || 'Unknown User',
+        badge: activity.badge,
+        date: activity.date,
+        badge_info: BADGE_DEFINITIONS[activity.badge],
+        user_id: activity.user_id,
+        likes: activity.likes || 0,
+        hasLiked
+      };
+    })
+  );
+
+  return enrichedActivity;
 }
 
-export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, likeBadge, subscribeToStreakUpdates };
+export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, hasLikedBadge, likeBadge, subscribeToStreakUpdates, unlikeBadge };
 export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData, StoredBadge, UserData, UserPoints };
 
   export {

@@ -1,5 +1,5 @@
 import { useTheme } from '@/contexts/ThemeContext';
-import { getFriendBadgeActivity, likeBadge, supabase } from '@/lib/supabase';
+import { getFriendBadgeActivity, likeBadge, supabase, unlikeBadge } from '@/lib/supabase';
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
@@ -27,6 +27,7 @@ interface BadgeActivity {
   user_id: string;
   likes: number;
   isLiking?: boolean;
+  hasLiked: boolean;
   badge_info: {
     days: number;
     title: string;
@@ -507,22 +508,51 @@ export default function SocialsScreen() {
                           : act
                       ));
 
-                      await likeBadge(activity.user_id, activity.badge, activity.date);
-                      
-                      // Update locally first for immediate feedback
-                      setActivityFeed(prev => prev.map(act => 
-                        act.user_id === activity.user_id && 
-                        act.badge === activity.badge && 
-                        act.date === activity.date
-                          ? { ...act, likes: (act.likes || 0) + 1, isLiking: false }
-                          : act
-                      ));
+                      let success;
+                      if (activity.hasLiked) {
+                        // Unlike the badge
+                        success = await unlikeBadge(activity.user_id, activity.badge, activity.date);
+                        if (success) {
+                          // Update locally first for immediate feedback
+                          setActivityFeed(prev => prev.map(act => 
+                            act.user_id === activity.user_id && 
+                            act.badge === activity.badge && 
+                            act.date === activity.date
+                              ? { ...act, likes: Math.max((act.likes || 0) - 1, 0), hasLiked: false, isLiking: false }
+                              : act
+                          ));
+                        }
+                      } else {
+                        // Like the badge
+                        success = await likeBadge(activity.user_id, activity.badge, activity.date);
+                        if (success) {
+                          // Update locally first for immediate feedback
+                          setActivityFeed(prev => prev.map(act => 
+                            act.user_id === activity.user_id && 
+                            act.badge === activity.badge && 
+                            act.date === activity.date
+                              ? { ...act, likes: (act.likes || 0) + 1, hasLiked: true, isLiking: false }
+                              : act
+                          ));
+                        }
+                      }
 
-                      // Then refresh from server in the background
-                      const updatedActivity = await getFriendBadgeActivity();
-                      setActivityFeed(updatedActivity);
+                      if (success) {
+                        // Then refresh from server in the background
+                        const updatedActivity = await getFriendBadgeActivity();
+                        setActivityFeed(updatedActivity);
+                      } else {
+                        // Reset loading state if action failed
+                        setActivityFeed(prev => prev.map(act => 
+                          act.user_id === activity.user_id && 
+                          act.badge === activity.badge && 
+                          act.date === activity.date
+                            ? { ...act, isLiking: false }
+                            : act
+                        ));
+                      }
                     } catch (error) {
-                      console.error('Error liking badge:', error);
+                      console.error('Error toggling badge like:', error);
                       // Reset loading state on error
                       setActivityFeed(prev => prev.map(act => 
                         act.user_id === activity.user_id && 
@@ -534,7 +564,9 @@ export default function SocialsScreen() {
                     }
                   }}
                 >
-                  <Text style={[styles.likeIcon, activity.isLiking && { opacity: 0.5 }]}>❤️</Text>
+                  <Text style={[styles.likeIcon, activity.isLiking && { opacity: 0.5 }]}>
+                    {activity.hasLiked ? '❤️' : '🤍'}
+                  </Text>
                   <Text style={[styles.likeCount, { color: colors.textSecondary }]}>
                     {activity.likes || 0}
                   </Text>
