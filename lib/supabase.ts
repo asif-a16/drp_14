@@ -1000,7 +1000,7 @@ async function subscribeToStreakUpdates(onUpdate: (streak: number) => void): Pro
   };
 }
 
-// Function to get friend badge activity
+// Function to get friend badge activity (including user's own badges)
 async function getFriendBadgeActivity(): Promise<Array<{
   username: string;
   badge: string;
@@ -1024,19 +1024,22 @@ async function getFriendBadgeActivity(): Promise<Array<{
     .or(`user_id.eq.${user.id},friend_id.eq.${user.id}`);
 
   if (friendsError) throw friendsError;
-  if (!friends) return [];
 
   // Get friend IDs (excluding current user)
-  const friendIds = friends
+  const friendIds = friends ? friends
     .map(f => f.user_id === user.id ? f.friend_id : f.user_id)
-    .filter(Boolean);
+    .filter(Boolean) : [];
 
-  if (friendIds.length === 0) return [];
-  // Get badge activity for all friends
+  // Include current user's ID along with friend IDs
+  const allUserIds = [user.id, ...friendIds];
+
+  if (allUserIds.length === 0) return [];
+  
+  // Get badge activity for all users (friends + current user)
   const { data: badgeActivity, error: badgeError } = await supabase
     .from('badges')
     .select('*')
-    .in('user_id', friendIds)
+    .in('user_id', allUserIds)
     .order('date', { ascending: false })
     .order('badge', { ascending: true })
     .order('user_id', { ascending: true });
@@ -1044,7 +1047,7 @@ async function getFriendBadgeActivity(): Promise<Array<{
   if (badgeError) throw badgeError;
   if (!badgeActivity) return [];
 
-  // Get usernames for each user_id
+  // Get usernames for each user_id (including current user)
   const userIds = [...new Set(badgeActivity.map(b => b.user_id))];
   const { data: profiles, error: profilesError } = await supabase
     .from('profiles')
@@ -1058,6 +1061,7 @@ async function getFriendBadgeActivity(): Promise<Array<{
   const usernameMap = Object.fromEntries(
     profiles.map(p => [p.id, p.username])
   );
+  
   // Get like status for each badge
   const enrichedActivity = await Promise.all(
     badgeActivity.map(async (activity: any) => {

@@ -521,7 +521,7 @@ export default function SocialsScreen() {
           {activityFeed.length === 0 ? (
             <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
               <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-                No recent activity from your friends.{'\n'}Add some friends to see their badges!
+                No recent badge activity.{'\n'}Earn some badges by maintaining your streaks, or add friends to see their achievements!
               </Text>
             </View>
           ) : (
@@ -542,9 +542,16 @@ export default function SocialsScreen() {
                     <View style={styles.activityHeader}>
                       <Text style={[styles.emoji]}>{activity.badge_info.emoji}</Text>
                       <View style={styles.activityInfo}>
-                        <Text style={[styles.username, { color: colors.primary }]}>
-                          {activity.username}
-                        </Text>
+                        <View style={styles.usernameContainer}>
+                          <Text style={[styles.username, { color: activity.user_id === userId ? colors.success : colors.primary }]}>
+                            {activity.user_id === userId ? 'You' : activity.username}
+                          </Text>
+                          {activity.user_id === userId && (
+                            <View style={[styles.selfBadge, { backgroundColor: colors.success }]}>
+                              <Text style={styles.selfBadgeText}>ME</Text>
+                            </View>
+                          )}
+                        </View>
                         <Text style={[styles.badgeText, { color: colors.text }]}>
                           <Text>earned the </Text>
                           <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text>
@@ -563,11 +570,11 @@ export default function SocialsScreen() {
                       { 
                         backgroundColor: activity.hasLiked ? colors.primary : colors.cardBackground,
                         borderColor: activity.hasLiked ? colors.primary : colors.textSecondary,
-                        opacity: activity.isLiking ? 0.5 : 1 
+                        opacity: activity.isLiking || activity.user_id === userId ? 0.5 : 1 
                       }
                     ]}
                     onPress={async () => {
-                      if (activity.isLiking) return; // Prevent double-clicks
+                      if (activity.isLiking || activity.user_id === userId) return; // Prevent double-clicks and self-likes
 
                       try {
                         // Set temporary loading state
@@ -1130,5 +1137,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
     marginLeft: 8,
+  },
+  usernameContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 2,
+  },
+  selfBadge: {
+    marginLeft: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 10,
+    backgroundColor: '#10b981',
+  },
+  selfBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: 'white',
   },
 });
