@@ -1,18 +1,18 @@
 import React, { useState } from "react";
 import {
-  Dimensions,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Dimensions,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { LineChart } from "react-native-chart-kit";
 import { useTheme } from "../contexts/ThemeContext";
 import { PastPointsData, getTodayDateString } from "../lib/supabase";
 
-interface PointsChartProps {
+interface TokensChartProps {
   data: PastPointsData[];
-  currentDayPoints?: number;
+  currentDayTokens?: number;
 }
 
 type TimePeriod = "7D" | "30D" | "6M" | "1Y" | "ALL";
@@ -27,15 +27,14 @@ const TIME_PERIODS: { key: TimePeriod; label: string; days?: number }[] = [
 
 const { width } = Dimensions.get("window");
 
-export default function PointsChart({
+export default function TokensChart({
   data,
-  currentDayPoints,
-}: PointsChartProps) {
+  currentDayTokens,
+}: TokensChartProps) {
   const { colors } = useTheme();
   const [selectedPeriod, setSelectedPeriod] = useState<TimePeriod>("7D");
-
-  // Show empty state only if we have no past data AND no current day points data at all
-  if (data.length === 0 && currentDayPoints === undefined) {
+  // Show empty state only if we have no past data AND no current day tokens data at all
+  if (data.length === 0 && currentDayTokens === undefined) {
     return (
       <View
         style={[
@@ -48,7 +47,7 @@ export default function PointsChart({
           No Data Yet
         </Text>
         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-          Points history will appear here as you track your progress
+          Tokens history will appear here as you track your progress
         </Text>
       </View>
     );
@@ -56,13 +55,13 @@ export default function PointsChart({
 
   // Prepare chart data including current day if available (including negative values)
   const allData = [...data];
-  if (currentDayPoints !== undefined) {
+  if (currentDayTokens !== undefined) {
     const today = getTodayDateString();
     allData.push({
       id: "current-day",
       user_id: "current",
       date: today,
-      points: currentDayPoints,
+      points: currentDayTokens,
     });
   }
 
@@ -98,7 +97,7 @@ export default function PointsChart({
       if (existingData) {
         fullDateRange.push(existingData);
       } else {
-        // Pad with zero points for missing dates
+        // Pad with zero tokens for missing dates
         fullDateRange.push({
           id: `padding-${dateString}`,
           user_id: "padding",
@@ -114,11 +113,10 @@ export default function PointsChart({
   };
 
   const filteredData = getFullPeriodData();
-
   // Calculate min and max values to determine appropriate range
-  const allPoints = filteredData.map((item) => item.points);
-  const minValue = Math.min(...allPoints);
-  const maxValue = Math.max(...allPoints);
+  const allTokens = filteredData.map((item) => item.points);
+  const minValue = Math.min(...allTokens);
+  const maxValue = Math.max(...allTokens);
 
   // Round to nearest 25 for better axis display
   const roundedMin = Math.floor(minValue / 25) * 25;
@@ -219,7 +217,7 @@ export default function PointsChart({
     <View
       style={[styles.container, { backgroundColor: colors.cardBackground }]}
     >
-      <Text style={[styles.title, { color: colors.text }]}>Points History</Text>
+      <Text style={[styles.title, { color: colors.text }]}>Tokens History</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
         Track your progress over time
       </Text>

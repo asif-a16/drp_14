@@ -458,7 +458,7 @@ export default function SocialsScreen() {
       return (
         <View style={[styles.emptyState, { backgroundColor: colors.cardBackground }]}>
           <Text style={[styles.emptyStateText, { color: colors.textSecondary }]}>
-            No recent activity from your friends.{'\n'}Add some friends to see their achievements!
+            No recent activity from your friends.{'\n'}Add some friends to see their badges!
           </Text>
         </View>
       );
@@ -489,15 +489,19 @@ export default function SocialsScreen() {
                       <Text style={[styles.username, { color: colors.primary }]}>
                         {activity.username}
                       </Text>
-                      <Text style={[styles.achievement, { color: colors.text }]}>
+                      <Text style={[styles.badgeText, { color: colors.text }]}>
                         <Text>earned the </Text>
                         <Text style={{ fontWeight: 'bold' }}>{activity.badge_info.title}</Text>
                         <Text> badge!</Text>
                       </Text>
                     </View>
-                  </View>                <Text style={[styles.description, { color: colors.textSecondary }]}>
+                  </View>
+                  
+                <Text style={[styles.description, { color: colors.textSecondary }]}>
                   {activity.badge_info.description}
-                </Text>                <TouchableOpacity 
+                </Text>
+                
+                <TouchableOpacity
                   style={[
                     styles.likeButton, 
                     { 
@@ -660,29 +664,30 @@ export default function SocialsScreen() {
             {acceptedFriends.length === 0 ? (
               <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 16 }}>
                 <Text>No friends yet.</Text>
-              </Text>
-            ) : (
-              acceptedFriends.map((friend) => (
-                <View key={friend.profiles?.id || friend.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
-                  <View style={styles.friendInfo}>
-                    <Text style={[styles.friendUsername, { color: colors.text }]}>
-                      @{friend.profiles?.username || 'Unknown User'}
-                    </Text>
-                    {friend.profiles?.full_name && (
-                      <Text style={[styles.friendFullName, { color: colors.textSecondary }]}>
-                        {friend.profiles.full_name}
+              </Text>            ) : (
+              <>
+                {acceptedFriends.map((friend) => (
+                  <View key={friend.profiles?.id || friend.id} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+                    <View style={styles.friendInfo}>
+                      <Text style={[styles.friendUsername, { color: colors.text }]}>
+                        @{friend.profiles?.username || 'Unknown User'}
                       </Text>
-                    )}
+                      {friend.profiles?.full_name && (
+                        <Text style={[styles.friendFullName, { color: colors.textSecondary }]}>
+                          {friend.profiles.full_name}
+                        </Text>
+                      )}
+                    </View>
+                    <TouchableOpacity
+                      style={[styles.actionButton, { backgroundColor: colors.warning }]}
+                      onPress={() => handleRemoveFriend(friend.profiles?.id)}
+                      disabled={!friend.profiles?.id}
+                    >
+                      <Text style={{ color: '#fff', fontWeight: 'bold' }}>Remove</Text>
+                    </TouchableOpacity>
                   </View>
-                  <TouchableOpacity
-                    style={[styles.actionButton, { backgroundColor: colors.warning }]}
-                    onPress={() => handleRemoveFriend(friend.profiles?.id)}
-                    disabled={!friend.profiles?.id}
-                  >
-                    <Text style={{ color: '#fff', fontWeight: 'bold' }}>Remove</Text>
-                  </TouchableOpacity>
-                </View>
-              ))
+                ))}
+              </>
             )}
           </View>
         </View>
@@ -976,7 +981,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 2,
   },
-  achievement: {
+  badgeText: {
     fontSize: 14,
     marginBottom: 2,
   },

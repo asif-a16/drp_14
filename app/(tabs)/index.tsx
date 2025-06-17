@@ -15,7 +15,7 @@ import { getUserPoints, getUserStreak, trackLogFoodPressed, trackScreenDuration 
 
 export default function HomeScreen() {
   const { colors } = useTheme();
-  const [userPoints, setUserPoints] = useState<number>(0);
+  const [userTokens, setUserTokens] = useState<number>(0);
   const [userStreak, setUserStreak] = useState<number>(0);
   const [modalVisible, setModalVisible] = useState(false);
   const [popup, setPopup] = useState<{
@@ -27,12 +27,11 @@ export default function HomeScreen() {
     message: '',
   });
   const screenStartTime = useRef<number | null>(null);
-
   const fetchData = async () => {
     try {
       const points = await getUserPoints();
       const streakData = await getUserStreak(); // getUserStreak now returns { streak, maxStreak }
-      setUserPoints(points);
+      setUserTokens(points);
       setUserStreak(streakData.streak); // use streak property
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -71,14 +70,13 @@ export default function HomeScreen() {
   const handleAddSuccess = () => {
     fetchData();
   };
-
-  // Helper function to get points color with smooth transition
-  const getPointsColor = () => {
-    if (userPoints <= 0) return "#dc2626"; // Red for 0 and negative
-    if (userPoints >= 20) return "#16a34a"; // Green for 20 and above
+  // Helper function to get tokens color with smooth transition
+  const getTokensColor = () => {
+    if (userTokens <= 0) return "#dc2626"; // Red for 0 and negative
+    if (userTokens >= 20) return "#16a34a"; // Green for 20 and above
     
     // Smooth transition from red (0) to green (20)
-    const ratio = userPoints / 20; // 0 to 1
+    const ratio = userTokens / 20; // 0 to 1
     
     // RGB values for red (220, 38, 38) and green (22, 163, 74)
     const red = Math.round(220 - (220 - 22) * ratio);
@@ -130,10 +128,10 @@ export default function HomeScreen() {
           elevation: 8,
         }
       ]}>
-        <View style={styles.pointsContainer}>
-          <Text style={[styles.pointsLabel, { color: colors.textSecondary }]}>Current Points</Text>
-          <Text style={[styles.pointsValue, { color: getPointsColor() }]}>
-            {userPoints.toLocaleString()}
+        <View style={styles.tokensContainer}>
+          <Text style={[styles.tokensLabel, { color: colors.textSecondary }]}>Current Tokens</Text>
+          <Text style={[styles.tokensValue, { color: getTokensColor() }]}>
+            {userTokens.toLocaleString()}
           </Text>
         </View>
 
@@ -207,16 +205,15 @@ const styles = StyleSheet.create({
     margin: 20,
     borderRadius: 24,
     padding: 24,
-  },
-  pointsContainer: {
+  },  tokensContainer: {
     alignItems: "center",
     marginBottom: 24,
   },
-  pointsLabel: {
+  tokensLabel: {
     fontSize: 16,
     marginBottom: 8,
   },
-  pointsValue: {
+  tokensValue: {
     fontSize: 48,
     fontWeight: "bold",
     marginBottom: 4,

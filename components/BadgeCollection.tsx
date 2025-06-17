@@ -7,7 +7,7 @@ interface BadgeCollectionProps {
   maxStreak: number;
 }
 
-interface Achievement {
+interface BadgeItem {
   days: number;
   title: string;
   description: string;
@@ -15,18 +15,18 @@ interface Achievement {
   category: 'starter' | 'weekly' | 'monthly' | 'quarterly' | 'yearly' | 'milestone' | 'legendary';
 }
 
-const ACHIEVEMENTS: Achievement[] = [
-  // Starter Achievements (1-7 days)
+const BADGES: BadgeItem[] = [
+  // Starter Badges (1-7 days)
   { days: 1, title: 'First Step', description: 'Log your very first meal', emoji: '👶', category: 'starter' },
   { days: 3, title: 'Getting Started', description: 'Three days of tracking', emoji: '🌿', category: 'starter' },
   { days: 5, title: 'Work Week', description: 'Five days of dedication', emoji: '💼', category: 'starter' },
   { days: 7, title: 'Week Warrior', description: 'One full week of tracking', emoji: '🏆', category: 'weekly' },
   
-  // Weekly Achievements (1-4 weeks)
+  // Weekly Badges (1-4 weeks)
   { days: 14, title: 'Two Week Champion', description: 'Fortnight of dedication', emoji: '👑', category: 'weekly' },
   { days: 21, title: 'Three Weeks', description: 'Habit formation complete', emoji: '🧠', category: 'weekly' },
   
-  // Monthly Achievements (1 month and beyond)
+  // Monthly Badges (1 month and beyond)
   { days: 28, title: 'February Complete', description: 'Leap year or not', emoji: '📅', category: 'weekly' },
   { days: 31, title: 'January Champion', description: 'Longest month mastered', emoji: '🎊', category: 'monthly' },
   
@@ -124,7 +124,7 @@ const ACHIEVEMENTS: Achievement[] = [
 export default function BadgeCollection({ currentStreak, maxStreak }: BadgeCollectionProps) {
   const { colors } = useTheme();
 
-  const getCategoryColor = (category: Achievement['category']) => {
+  const getCategoryColor = (category: BadgeItem['category']) => {
     switch (category) {
       case 'starter': return '#10b981'; // green
       case 'weekly': return '#3b82f6'; // blue
@@ -137,7 +137,7 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
     }
   };
 
-  const getProgressColor = (progress: number, isEarned: boolean, category: Achievement['category']) => {
+  const getProgressColor = (progress: number, isEarned: boolean, category: BadgeItem['category']) => {
     if (isEarned) return getCategoryColor(category);
     if (progress > 0.7) return '#fbbf24'; // amber
     if (progress > 0.3) return '#f59e0b'; // orange
@@ -157,28 +157,26 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
     if (progress > 0.5) return `${remaining} days remaining`;
     return `${remaining} days to unlock`;
   };
+  const earnedCount = BADGES.filter(badge => maxStreak >= badge.days).length;
 
-  const earnedCount = ACHIEVEMENTS.filter(achievement => maxStreak >= achievement.days).length;
-
-  // Show only limited achievements with ellipses
-  const earnedAchievements = ACHIEVEMENTS.filter(achievement => maxStreak >= achievement.days);
-  const upcomingAchievements = ACHIEVEMENTS.filter(achievement => maxStreak < achievement.days);
-  
+  // Show only limited badges with ellipses
+  const earnedBadges = BADGES.filter(badge => maxStreak >= badge.days);
+  const upcomingBadges = BADGES.filter(badge => maxStreak < badge.days);  
   // Show last 3 earned and next 5 upcoming
-  const recentEarned = earnedAchievements.slice(-3); // Remove .reverse() to show in correct order
-  const nextUpcoming = upcomingAchievements.slice(0, 5);
-  
-  const showEarnedEllipses = earnedAchievements.length > 3;
-  const showUpcomingEllipses = upcomingAchievements.length > 5;
+  const recentEarned = earnedBadges.slice(-3); // Remove .reverse() to show in correct order
+  const nextUpcoming = upcomingBadges.slice(0, 5);
+
+  const showEarnedEllipses = earnedBadges.length > 3;
+  const showUpcomingEllipses = upcomingBadges.length > 5;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.cardBackground }]}>
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]}>
-          🏅 Achievements
+          🏅 Badges
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-          {earnedCount}/{ACHIEVEMENTS.length} unlocked • Best streak: {maxStreak} days
+          {earnedCount}/{BADGES.length} unlocked • Best streak: {maxStreak} days
         </Text>
       </View>
 
@@ -187,30 +185,29 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
         {showEarnedEllipses && (
           <View style={[styles.ellipsesContainer, { backgroundColor: colors.background }]}>
             <Text style={[styles.ellipsesText, { color: colors.textSecondary }]}>
-              ••• {earnedAchievements.length - 3} more achievements earned
+              ••• {earnedBadges.length - 3} more badges earned
             </Text>
           </View>
         )}
 
         {/* Recent earned achievements - now in correct chronological order */}
-        {recentEarned.map((achievement) => {
+        {recentEarned.map((badge) => {
           const isEarned = true;
           const progress = 1;
-          const progressColor = getCategoryColor(achievement.category);
+          const progressColor = getCategoryColor(badge.category);
           const statusMessage = 'Achieved! 🎉';
 
           return (
-            <View key={`earned-${achievement.days}`} style={[
+            <View key={`earned-${badge.days}`} style={[
               styles.achievementCard,
-              { 
-                borderColor: getCategoryColor(achievement.category) + '30',
-                backgroundColor: getCategoryColor(achievement.category) + '10'
+              {                borderColor: getCategoryColor(badge.category) + '30',
+                backgroundColor: getCategoryColor(badge.category) + '10'
               }
             ]}>
               <View style={styles.achievementHeader}>
                 <View style={styles.achievementInfo}>
                   <Text style={styles.achievementEmoji}>
-                    {achievement.emoji}
+                    {badge.emoji}
                   </Text>
                   <View style={styles.achievementText}>
                     <Text style={[
@@ -220,28 +217,28 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
                         fontWeight: 'bold'
                       }
                     ]}>
-                      {achievement.title}
+                      {badge.title}
                     </Text>
                     <Text style={[
                       styles.achievementDescription,
                       { color: colors.textSecondary }
                     ]}>
-                      {achievement.description}
+                      {badge.description}
                     </Text>
                     <Text style={[
                       styles.categoryText,
-                      { color: getCategoryColor(achievement.category) }
+                      { color: getCategoryColor(badge.category) }
                     ]}>
-                      {achievement.category.toUpperCase()}
+                      {badge.category.toUpperCase()}
                     </Text>
                   </View>
                 </View>
                 <View style={styles.achievementStatus}>
                   <Text style={[
                     styles.daysText,
-                    { color: getCategoryColor(achievement.category) }
+                    { color: getCategoryColor(badge.category) }
                   ]}>
-                    {achievement.days} days
+                    {badge.days} days
                   </Text>
                 </View>
               </View>
@@ -263,7 +260,7 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
                 <Text style={[
                   styles.progressText,
                   { 
-                    color: getCategoryColor(achievement.category),
+                    color: getCategoryColor(badge.category),
                     fontWeight: 'bold'
                   }
                 ]}>
@@ -272,27 +269,23 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
               </View>
             </View>
           );
-        })}
-
-        {/* Upcoming achievements */}
-        {nextUpcoming.map((achievement) => {
+        })}        {/* Upcoming badges */}
+        {nextUpcoming.map((badge) => {
           const isEarned = false;
-          const progress = getProgressPercentage(achievement.days) / 100;
-          const progressColor = getProgressColor(progress, isEarned, achievement.category);
-          const statusMessage = getStatusMessage(achievement.days, isEarned, progress);
+          const progress = getProgressPercentage(badge.days) / 100;
+          const progressColor = getProgressColor(progress, isEarned, badge.category);
+          const statusMessage = getStatusMessage(badge.days, isEarned, progress);
 
-          return (
-            <View key={`upcoming-${achievement.days}`} style={[
+          return (            <View key={`upcoming-${badge.days}`} style={[
               styles.achievementCard,
-              { borderColor: getCategoryColor(achievement.category) + '30' }
+              { borderColor: getCategoryColor(badge.category) + '30' }
             ]}>
               <View style={styles.achievementHeader}>
                 <View style={styles.achievementInfo}>
                   <Text style={[
-                    styles.achievementEmoji,
-                    { opacity: 0.4 }
+                    styles.achievementEmoji,                    { opacity: 0.4 }
                   ]}>
-                    {achievement.emoji}
+                    {badge.emoji}
                   </Text>
                   <View style={styles.achievementText}>
                     <Text style={[
@@ -302,19 +295,19 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
                         fontWeight: '600'
                       }
                     ]}>
-                      {achievement.title}
+                      {badge.title}
                     </Text>
                     <Text style={[
                       styles.achievementDescription,
                       { color: colors.textSecondary }
                     ]}>
-                      {achievement.description}
+                      {badge.description}
                     </Text>
                     <Text style={[
                       styles.categoryText,
-                      { color: getCategoryColor(achievement.category) }
+                      { color: getCategoryColor(badge.category) }
                     ]}>
-                      {achievement.category.toUpperCase()}
+                      {badge.category.toUpperCase()}
                     </Text>
                   </View>
                 </View>
@@ -323,7 +316,7 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
                     styles.daysText,
                     { color: colors.textSecondary }
                   ]}>
-                    {achievement.days} days
+                    {badge.days} days
                   </Text>
                 </View>
               </View>
@@ -357,7 +350,7 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
               {maxStreak > 0 && (
                 <View style={styles.currentProgress}>
                   <Text style={[styles.currentProgressText, { color: colors.textSecondary }]}>
-                    Progress: {maxStreak}/{achievement.days} days ({Math.round(progress * 100)}%)
+                    Progress: {maxStreak}/{badge.days} days ({Math.round(progress * 100)}%)
                   </Text>
                 </View>
               )}
@@ -369,7 +362,7 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
         {showUpcomingEllipses && (
           <View style={[styles.ellipsesContainer, { backgroundColor: colors.background }]}>
             <Text style={[styles.ellipsesText, { color: colors.textSecondary }]}>
-              ••• {upcomingAchievements.length - 5} more achievements to discover
+              ••• {upcomingBadges.length - 5} more badges to discover
             </Text>
           </View>
         )}
@@ -380,10 +373,9 @@ export default function BadgeCollection({ currentStreak, maxStreak }: BadgeColle
         <Text style={[styles.summaryTitle, { color: colors.text }]}>
           🎯 Overall Progress
         </Text>
-        <Text style={[styles.summaryText, { color: colors.textSecondary }]}>
-          {earnedCount > 0 
-            ? `You've unlocked ${earnedCount} achievement${earnedCount !== 1 ? 's' : ''}! ${ACHIEVEMENTS.length - earnedCount} more to discover.`
-            : `Start your streak journey! Your first achievement is just ${ACHIEVEMENTS[0].days} day away.`
+        <Text style={[styles.summaryText, { color: colors.textSecondary }]}>          {earnedCount > 0 
+            ? `You've unlocked ${earnedCount} badge${earnedCount !== 1 ? 's' : ''}! ${BADGES.length - earnedCount} more to discover.`
+            : `Start your streak journey! Your first badge is just ${BADGES[0].days} day away.`
           }
         </Text>
         {currentStreak > 0 && currentStreak !== maxStreak && (

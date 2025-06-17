@@ -1,10 +1,10 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useRef, useState } from "react";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
+    ScrollView,
+    StyleSheet,
+    Text,
+    View
 } from "react-native";
 import BadgeCollection from "../../components/BadgeCollection";
 import { useTheme } from "../../contexts/ThemeContext";
@@ -83,7 +83,7 @@ export default function StreaksScreen() {
         )}
       </View>
 
-      {/* Achievement Collection */}
+      {/* Badge Collection */}
       <BadgeCollection 
         currentStreak={streakData.streak} 
         maxStreak={streakData.maxStreak} 
@@ -113,7 +113,7 @@ export default function StreaksScreen() {
             • Higher streaks show your consistency in tracking nutrition
           </Text>
           <Text style={[styles.infoText, { color: colors.text }]}>
-            • Unlock achievements by reaching streak milestones
+            • Unlock badges by reaching streak milestones
           </Text>
         </View>
       </View>
