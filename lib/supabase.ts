@@ -978,25 +978,34 @@ async function getFriendBadgeActivity(): Promise<Array<{
     .map(f => f.user_id === user.id ? f.friend_id : f.user_id)
     .filter(Boolean);
 
-  if (friendIds.length === 0) return [];
-  // Get badge activity for all friends
+  if (friendIds.length === 0) return [];  // Get badge activity for all friends
   const { data: badgeActivity, error: badgeError } = await supabase
     .from('badges')
-    .select(`
-      badge,
-      date,
-      profiles:user_id!inner (
-        username
-      )
-    `)
+    .select('*')
     .in('user_id', friendIds)
     .order('date', { ascending: false });
 
   if (badgeError) throw badgeError;
   if (!badgeActivity) return [];
+
+  // Get usernames for each user_id
+  const userIds = [...new Set(badgeActivity.map(b => b.user_id))];
+  const { data: profiles, error: profilesError } = await supabase
+    .from('profiles')
+    .select('id, username')
+    .in('id', userIds);
+
+  if (profilesError) throw profilesError;
+  if (!profiles) return [];
+
+  // Create a map of user_id to username for quick lookup
+  const usernameMap = Object.fromEntries(
+    profiles.map(p => [p.id, p.username])
+  );
+
   // Transform and enrich the data
   return badgeActivity.map((activity: any) => ({
-    username: activity.profiles.username,
+    username: usernameMap[activity.user_id] || 'Unknown User',
     badge: activity.badge,
     date: activity.date,
     badge_info: BADGE_DEFINITIONS[activity.badge]
