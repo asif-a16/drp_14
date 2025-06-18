@@ -20,13 +20,13 @@ export const onboardingPages: OnboardingPage[] = [
     features: [
       {
         icon: '📊',
-        title: 'Track Your Points',
-        description: 'Monitor your daily nutrition with our points system'
+        title: 'Track Your Tokens',
+        description: 'Monitor your daily nutrition with our tokens system'
       },
       {
         icon: '🔥',
         title: 'Build Streaks',
-        description: 'Maintain consecutive days with positive points'
+        description: 'Maintain consecutive days with positive tokens'
       },
       {
         icon: '🏆',
@@ -38,41 +38,41 @@ export const onboardingPages: OnboardingPage[] = [
   {
     id: 'how-it-works',
     title: 'How It Works',
-    description: 'Our simple points system makes nutrition tracking easy and meaningful.',
+    description: 'Our simple tokens system makes nutrition tracking easy and meaningful.',
     icon: '⚡',
     features: [
       {
         icon: '✅',
         title: 'Log Your Food',
-        description: 'Add foods with their point values throughout the day'
+        description: 'Add foods with their token values throughout the day'
       },
       {
         icon: '📈',
         title: 'Track Progress',
-        description: 'View your daily points and historical trends over time'
+        description: 'View your daily tokens and historical trends over time'
       },
       {
         icon: '🔥',
         title: 'Maintain Streaks',
-        description: 'Keep consecutive days with positive points to build habits'
+        description: 'Keep consecutive days with positive tokens to build habits'
       }
     ]
   },
   {
-    id: 'how-to-use-points',
-    title: 'How to Use Points',
-    description: 'Points are our app\'s currency. You will receive a steady flow of points every week.',
+    id: 'how-to-use-tokens',
+    title: 'How to Use Tokens',
+    description: 'Tokens are our app\'s currency. You will receive a steady flow of tokens every week.',
     icon: '💰',
     features: [
       {
         icon: '🍯',
-        title: 'Use Points',
-        description: 'Allocate 1 point for small cheat, 2 for medium cheat, and 3 for large cheat'
+        title: 'Use Tokens',
+        description: 'Allocate 1 token for small cheat, 2 for medium cheat, and 3 for large cheat'
       },
       {
         icon: '🔄',
         title: 'Refill',
-        description: 'Points refill every week'
+        description: 'Tokens refill every week'
       },
       {
         icon: '⏰',
