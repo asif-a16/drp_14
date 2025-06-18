@@ -59,6 +59,29 @@ export const onboardingPages: OnboardingPage[] = [
     ]
   },
   {
+    id: 'how-to-use-points',
+    title: 'How to Use Points',
+    description: 'Points are our app\'s currency. You will receive a steady flow of points every week.',
+    icon: '💰',
+    features: [
+      {
+        icon: '🍯',
+        title: 'Use Points',
+        description: 'Allocate 1 point for small cheat, 2 for medium cheat, and 3 for large cheat'
+      },
+      {
+        icon: '🔄',
+        title: 'Refill',
+        description: 'Points refill every week'
+      },
+      {
+        icon: '⏰',
+        title: 'Over-time Change',
+        description: 'Refill reduces overtime to promote better habits'
+      }
+    ]
+  },
+  {
     id: 'getting-started',
     title: 'Ready to Start?',
     description: "You're all set! Start logging your first meal and begin your journey.",
