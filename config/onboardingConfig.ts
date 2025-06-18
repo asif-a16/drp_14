@@ -95,7 +95,7 @@ export const onboardingPages: OnboardingPage[] = [
       {
         icon: '💡',
         title: 'View Your Stats',
-        description: 'Check your current points, streaks, and progress charts'
+        description: 'Check your current tokens, streaks, and progress charts'
       },
       {
         icon: '🌟',
