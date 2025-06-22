@@ -21,7 +21,7 @@ interface AddIntakeModalProps {
 export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntakeModalProps) {
   const { colors } = useTheme();
   const [foodName, setFoodName] = useState('');
-  const [selectedTokens, setSelectedTokens] = useState<1 | 2 | 3 | null>(null);
+  const [selectedTokens, setSelectedTokens] = useState<1 | 2 | 3 | 4 | null>(null);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [error, setError] = useState('');
   const textInputRef = useRef<TextInput>(null);
@@ -52,7 +52,8 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
   };  const tokenOptions = [
     { value: 1 as const, icon: '1.square.fill' as const },
     { value: 2 as const, icon: '2.square.fill' as const },
-    { value: 3 as const, icon: '3.square.fill' as const }
+    { value: 3 as const, icon: '3.square.fill' as const },
+    { value: 4 as const, icon: '4.square.fill' as const }
   ];
 
   const handleSubmit = async () => {
@@ -81,12 +82,10 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
       setFoodName('');
       setSelectedTokens(null);
       setError('');
-      showPopup(`${foodName} logged for ${selectedTokens} token${selectedTokens > 1 ? 's' : ''}!`, 'success');
-      setTimeout(() => {
-        hidePopup();
-        onSuccess();
-        onClose();
-      }, 1500);
+      // showPopup(`${foodName} logged for ${selectedTokens} token${selectedTokens > 1 ? 's' : ''}!`, 'success');
+      hidePopup();
+      onSuccess();
+      onClose();
     } catch (error) {
       console.error('Error adding intake:', error);
       showPopup('Failed to add food intake. Please try again.', 'error');
@@ -110,7 +109,8 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
         onRequestClose={handleClose}
       >
         <View style={[styles.overlay, { backgroundColor: `${colors.primary}20` }]}>
-          <View style={[
+          <View
+          style={[
             styles.modal, 
             {
               backgroundColor: colors.cardBackground,
@@ -121,7 +121,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
               elevation: 12,
             }
           ]}>
-            <Text style={[styles.title, { color: colors.text }]}>Log Food</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Spend Tokens</Text>
             
             {error ? (
               <Text style={[
@@ -136,7 +136,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
               </Text>
             ) : null}
             
-            <Text style={[styles.label, { color: colors.text }]}>Food Name</Text>
+            <Text style={[styles.label, { color: colors.text }]}>Description</Text>
             <TextInput
               ref={textInputRef}
               style={[
@@ -152,7 +152,6 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
               placeholder="Enter food name..."
               placeholderTextColor={colors.textSecondary}
               autoCapitalize="words"
-              returnKeyType="done"
               onSubmitEditing={handleSubmit}
             />
 
@@ -222,7 +221,7 @@ export default function AddIntakeModal({ visible, onClose, onSuccess }: AddIntak
                   styles.submitButtonText,
                   { color: (foodName.trim() && selectedTokens) ? 'white' : colors.textSecondary }
                 ]}>
-                  {submitLoading ? 'Logging...' : 'Log Food'}
+                  {submitLoading ? '...' : '+'}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -381,7 +380,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   submitButtonText: {
-    fontSize: 16,
+    fontSize: 24,
     fontWeight: '600',
   },
   errorText: {

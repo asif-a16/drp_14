@@ -9,7 +9,7 @@ export const ColorPalettes = {
     textSecondary: '#9ca3af',
     background: '#f9fafb',
     cardBackground: '#ffffff',
-    primary: '#7c3aed',
+    primary: '#0aada8',
     primaryLight: '#f3f4f6',
     warning: '#eb0e0e',
     success: '#10b981',

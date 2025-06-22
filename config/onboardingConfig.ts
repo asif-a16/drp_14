@@ -14,93 +14,98 @@ export interface OnboardingPage {
 export const onboardingPages: OnboardingPage[] = [
   {
     id: 'welcome',
-    title: 'Welcome to Undiet! 🎉',
-    description: 'Your journey to better nutrition starts here. Track your food intake and build healthier habits.',
-    icon: '🍎',
+    title: 'Welcome to Undiet! ✨',
+    description: 'You receive 5 Undiet tokens each week. Save them for future use or go into "overdraft" - there are no restrictions! Use tokens only for foods high in carbs and sugar. Everything else is unrestricted!',
+    icon: '🎉',
     features: [
       {
-        icon: '📊',
-        title: 'Track Your Tokens',
-        description: 'Monitor your daily nutrition with our tokens system'
+        icon: '🪙',
+        title: '5 Weekly Tokens',
+        description: 'Get your token allowance every week with no restrictions'
       },
       {
-        icon: '🔥',
-        title: 'Build Streaks',
-        description: 'Maintain consecutive days with positive tokens'
+        icon: '🍎',
+        title: 'Everything Else Free',
+        description: 'Only high-carb and high-sugar foods require tokens'
       },
       {
-        icon: '🏆',
-        title: 'Earn Badges',
-        description: 'Unlock achievements for streak milestones'
+        icon: '💳',
+        title: 'Overdraft Allowed',
+        description: 'Go negative on tokens when needed - complete flexibility'
       }
     ]
   },
   {
-    id: 'how-it-works',
-    title: 'How It Works',
-    description: 'Our simple tokens system makes nutrition tracking easy and meaningful.',
-    icon: '⚡',
+    id: '1-token',
+    title: '1 Token Items',
+    description: 'Small portions and lighter options that cost just one token.',
+    icon: '1️⃣',
     features: [
       {
-        icon: '✅',
-        title: 'Log Your Food',
-        description: 'Add foods with their token values throughout the day'
+        icon: '🍚',
+        title: 'Side Dishes',
+        description: 'Rice, potatoes or noodles as a side portion'
       },
       {
-        icon: '📈',
-        title: 'Track Progress',
-        description: 'View your daily tokens and historical trends over time'
+        icon: '🍞',
+        title: 'Bread',
+        description: 'Single slice of bread'
       },
       {
-        icon: '🔥',
-        title: 'Maintain Streaks',
-        description: 'Keep consecutive days with positive tokens to build habits'
+        icon: '🍬',
+        title: 'Small Treats',
+        description: 'Small sweet treats and snacks'
+      },
+      {
+        icon: '🍺',
+        title: 'Half Pint Beer',
+        description: '1/2 pint of beer'
       }
     ]
   },
   {
-    id: 'how-to-use-tokens',
-    title: 'How to Use Tokens',
-    description: 'Tokens are our app\'s currency. You will receive a steady flow of tokens every week.',
-    icon: '💰',
+    id: '2-3-tokens',
+    title: '2-3 Token Items',
+    description: 'Medium to larger portions that require more tokens.',
+    icon: '2️⃣',
     features: [
       {
-        icon: '🍯',
-        title: 'Use Tokens',
-        description: 'Allocate 1 token for small cheat, 2 for medium cheat, and 3 for large cheat'
+        icon: '🍕',
+        title: '2 Tokens: Main Courses',
+        description: 'Pizza, pasta, egg fried rice, sandwiches, sweet pastries'
       },
       {
-        icon: '🔄',
-        title: 'Refill',
-        description: 'Tokens refill every week'
+        icon: '🍔',
+        title: '3 Tokens: Full Meals',
+        description: 'Burger and chips, curry with rice and naan (without dessert)'
       },
       {
-        icon: '⏰',
-        title: 'Over-time Change',
-        description: 'Refill reduces overtime to promote better habits'
+        icon: '🍰',
+        title: '3 Tokens: Desserts',
+        description: 'Slice of cake and other substantial desserts'
       }
     ]
   },
   {
-    id: 'getting-started',
-    title: 'Ready to Start?',
-    description: "You're all set! Start logging your first meal and begin your journey.",
-    icon: '🚀',
+    id: '4-tokens-and-tips',
+    title: 'Holiday Mode & Tips',
+    description: 'Special occasions and important reminders for your Undiet journey.',
+    icon: '🏖️',
     features: [
       {
-        icon: '📱',
-        title: 'Easy Logging',
-        description: 'Tap "Log Food" to search and add your food entries'
+        icon: '🎉',
+        title: '4 Tokens: Holiday Mode',
+        description: 'Enjoy without restrictions for one full day! Perfect for special occasions and actual holidays'
+      },
+      {
+        icon: '🍇',
+        title: 'Fruits & Alcohol',
+        description: 'Moderately high sugar foods like fruits and alcohol aren\'t part of the token system'
       },
       {
         icon: '💡',
-        title: 'View Your Stats',
-        description: 'Check your current tokens, streaks, and progress charts'
-      },
-      {
-        icon: '🌟',
-        title: 'Track History',
-        description: 'Monitor your daily progress and unlock streak badges'
+        title: 'Moderation is Key',
+        description: 'Enjoy non-token foods in moderation for the best results'
       }
     ]
   }

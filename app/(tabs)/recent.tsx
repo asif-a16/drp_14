@@ -1,28 +1,33 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  FlatList,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CustomPopup from "../../components/CustomPopup";
 import ItemDetailsModal from "../../components/ItemDetailsModal";
 import { useTheme } from "../../contexts/ThemeContext";
-import { getAllIntakes, getUserPoints, IntakeItem, trackScreenDuration } from "../../lib/supabase";
+import { getIntakesInDateRange, getUserPoints, IntakeItem, trackScreenDuration } from "../../lib/supabase";
+
+interface WeekSection {
+  title: string;
+  data: IntakeItem[];
+  startDate: Date;
+  endDate: Date;
+}
 
 export default function RecentScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [data, setData] = useState<IntakeItem[]>([]);
   const [userTokens, setUserTokens] = useState<number>(0);
   const [detailsModalVisible, setDetailsModalVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState<IntakeItem | null>(null);
-  const [sortBy, setSortBy] = useState<'name' | 'date' | 'tokens'>('date');
-  const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [weekSections, setWeekSections] = useState<WeekSection[]>([]);
   const [popup, setPopup] = useState<{
     visible: boolean;
     message: string;
@@ -32,12 +37,115 @@ export default function RecentScreen() {
     message: '',
   });
   const screenStartTime = useRef<number | null>(null);
+
+  // Helper function to get the start of a week (Saturday 2AM UTC)
+  const getWeekStart = (date: Date): Date => {
+    const d = new Date(date);
+    d.setUTCHours(2, 0, 0, 0); // Set to 2AM UTC
+    
+    // Get the day of week (0 = Sunday, 6 = Saturday)
+    const dayOfWeek = d.getUTCDay();
+    
+    // Calculate days to subtract to get to Saturday
+    // If it's Saturday and after 2AM, this week starts today
+    // If it's Saturday before 2AM, this week started last Saturday
+    let daysToSubtract;
+    if (dayOfWeek === 6) { // Saturday
+      // If current time is before 2AM UTC, go to previous Saturday
+      const currentHour = new Date(date).getUTCHours();
+      const currentMinute = new Date(date).getUTCMinutes();
+      if (currentHour < 2 || (currentHour === 2 && currentMinute === 0)) {
+        daysToSubtract = 7;
+      } else {
+        daysToSubtract = 0;
+      }
+    } else {
+      // For other days, calculate days back to Saturday
+      daysToSubtract = dayOfWeek === 0 ? 1 : dayOfWeek + 1;
+    }
+    
+    d.setUTCDate(d.getUTCDate() - daysToSubtract);
+    return d;
+  };
+
+  // Helper function to organize data into week sections
+  const organizeIntoWeeks = (items: IntakeItem[]): WeekSection[] => {
+    const now = new Date();
+    const weeks: WeekSection[] = [];
+    
+    // Generate the last 6 weeks
+    for (let i = 0; i < 6; i++) {
+      const weekStart = getWeekStart(now);
+      weekStart.setUTCDate(weekStart.getUTCDate() - (i * 7));
+      
+      const weekEnd = new Date(weekStart);
+      weekEnd.setUTCDate(weekEnd.getUTCDate() + 7);
+      weekEnd.setUTCMilliseconds(weekEnd.getUTCMilliseconds() - 1);
+      
+      // Get week title
+      let title: string;
+      if (i === 0) {
+        title = "This Week";
+      } else if (i === 1) {
+        title = "Last Week";
+      } else if (i === 2) {
+        title = "2 Weeks Ago";
+      } else {
+        title = `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      }
+      
+      // Filter items for this week
+      const weekItems = items.filter(item => {
+        if (!item.date) return false;
+        const itemDate = new Date(item.date);
+        return itemDate >= weekStart && itemDate < weekEnd;
+      }).sort((a, b) => {
+        // Sort by date descending within each week (most recent first)
+        return new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime();
+      });
+      
+      weeks.push({
+        title,
+        data: weekItems,
+        startDate: weekStart,
+        endDate: weekEnd
+      });
+    }
+    
+    return weeks;
+  };
+
   const fetchData = async () => {
     try {
-      const intakeData = await getAllIntakes();
+      // Calculate the date range for the last 6 weeks
+      const now = new Date();
+      
+      // Create a separate date object for the start calculation to avoid mutation
+      const sixWeeksStart = getWeekStart(new Date(now));
+      sixWeeksStart.setUTCDate(sixWeeksStart.getUTCDate() - (5 * 7)); // 6 weeks ago
+      
+      // End date should be tomorrow to ensure we catch today's entries
+      const endDate = new Date(now);
+      endDate.setUTCDate(endDate.getUTCDate() + 1); // Tomorrow to be safe
+      
+      // Format dates for the database query (ISO format)
+      const startDateStr = sixWeeksStart.toISOString().split('T')[0];
+      const endDateStr = endDate.toISOString().split('T')[0];
+      
+      console.log(`Fetching data from ${startDateStr} to ${endDateStr}`);
+      
+      // Use optimized fetch function to only get data for the last 6 weeks
+      const intakeData = await getIntakesInDateRange(startDateStr, endDateStr);
       const points = await getUserPoints();
+      
+      console.log(`Found ${intakeData.length} intake items`);
+      
       setData(intakeData);
       setUserTokens(points);
+      
+      // Organize data into week sections
+      const sections = organizeIntoWeeks(intakeData);
+      setWeekSections(sections);
     } catch (error) {
       console.error("Error fetching data:", error);
     } finally {
@@ -87,6 +195,7 @@ export default function RecentScreen() {
   const handleItemDelete = () => {
     fetchData();
   };
+
   // Helper function to get tokens color with smooth transition
   const getTokensColor = () => {
     if (userTokens <= 0) return "#dc2626"; // Red for 0 and negative
@@ -103,52 +212,6 @@ export default function RecentScreen() {
     return `rgb(${red}, ${green}, ${blue})`;
   };
 
-  // Helper function to sort data
-  const getSortedData = () => {
-    const sortedData = [...data];
-    switch (sortBy) {
-      case 'name':
-        return sortedData.sort((a, b) => {
-          const comparison = a.name.localeCompare(b.name);
-          return sortDirection === 'asc' ? comparison : -comparison;
-        });
-      case 'date':
-        return sortedData.sort((a, b) => {
-          const comparison = new Date(b.date || 0).getTime() - new Date(a.date || 0).getTime();
-          return sortDirection === 'desc' ? comparison : -comparison;
-        });      case 'tokens':
-        return sortedData.sort((a, b) => {
-          const comparison = b.points - a.points;
-          return sortDirection === 'desc' ? comparison : -comparison;
-        });
-      default:
-        return sortedData;
-    }
-  };
-
-  // Helper function to filter and sort data
-  const getFilteredAndSortedData = () => {
-    const sortedData = getSortedData();
-    if (!searchQuery.trim()) {
-      return sortedData;
-    }
-    return sortedData.filter(item => 
-      item.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  };
-  // Handle sort button press - toggle direction if same sort, or change sort and reset direction
-  const handleSortPress = (newSortBy: 'name' | 'date' | 'tokens') => {
-    if (sortBy === newSortBy) {
-      // Toggle direction if clicking the same sort option
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      // Change sort option and set appropriate default direction
-      setSortBy(newSortBy);
-      // Default directions: name/tokens = asc, date = desc
-      setSortDirection(newSortBy === 'date' ? 'desc' : 'asc');
-    }
-  };
-
   const showPopup = (message: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
     setPopup({ visible: true, message, type });
   };
@@ -157,92 +220,48 @@ export default function RecentScreen() {
     setPopup({ ...popup, visible: false });
   };
 
+  const renderFoodItem = (item: IntakeItem) => (
+    <TouchableOpacity onPress={() => handleItemPress(item)}>
+      <View style={[
+        styles.foodCard, 
+        { 
+          backgroundColor: colors.cardBackground, 
+          shadowColor: colors.primary,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 8,
+          elevation: 3,
+        }
+      ]}>
+        <View style={styles.foodInfo}>
+          <Text style={[styles.foodName, { color: colors.text }]}>{item.name}</Text>
+          <Text style={[styles.foodDate, { color: colors.textSecondary }]}>
+            {item.date ? new Date(item.date).toLocaleDateString('en-US', { 
+              weekday: 'short',
+              month: 'short', 
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit'
+            }) : "Today"}
+          </Text>
+        </View>
+        <View style={[styles.pointChip, { backgroundColor: colors.primaryLight }]}>
+          <Text style={[styles.pointText, { color: colors.primary }]}>{item.points}</Text>
+          <Text style={[styles.pointUnit, { color: colors.primary }]}>tkn</Text>
+        </View>
+      </View>
+    </TouchableOpacity>
+  );
+
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.background }]} 
+      contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Recent Foods Section */}
       <View style={styles.recentSection}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Foods</Text>
-        
-        {/* Search Input */}
-        {data.length > 0 && (
-          <View style={styles.searchContainer}>
-            <TextInput
-              style={[
-                styles.searchInput,
-                {
-                  backgroundColor: colors.cardBackground,
-                  borderColor: colors.primary + '30',
-                  color: colors.text,
-                }
-              ]}
-              placeholder="Search foods by name..."
-              placeholderTextColor={colors.textSecondary}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-          </View>
-        )}
-        
-        {/* Sorting Controls */}
-        {data.length > 0 && (
-          <View style={styles.sortingContainer}>
-            <Text style={[styles.sortLabel, { color: colors.textSecondary }]}>Sort by (tap to toggle direction):</Text>
-            <View style={styles.sortButtons}>
-              <TouchableOpacity
-                style={[
-                  styles.sortButton,
-                  { 
-                    backgroundColor: sortBy === 'name' ? colors.primary : colors.background,
-                    borderColor: colors.primary,
-                  }
-                ]}
-                onPress={() => handleSortPress('name')}
-              >
-                <Text style={[
-                  styles.sortButtonText,
-                  { color: sortBy === 'name' ? 'white' : colors.primary }
-                ]}>
-                  Name {sortBy === 'name' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
-                </Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                style={[
-                  styles.sortButton,
-                  { 
-                    backgroundColor: sortBy === 'date' ? colors.primary : colors.background,
-                    borderColor: colors.primary,
-                  }
-                ]}
-                onPress={() => handleSortPress('date')}
-              >
-                <Text style={[
-                  styles.sortButtonText,
-                  { color: sortBy === 'date' ? 'white' : colors.primary }
-                ]}>
-                  Date {sortBy === 'date' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
-                </Text>
-              </TouchableOpacity>
-                <TouchableOpacity
-                style={[
-                  styles.sortButton,
-                  { 
-                    backgroundColor: sortBy === 'tokens' ? colors.primary : colors.background,
-                    borderColor: colors.primary,
-                  }
-                ]}
-                onPress={() => handleSortPress('tokens')}
-              >
-                <Text style={[
-                  styles.sortButtonText,
-                  { color: sortBy === 'tokens' ? 'white' : colors.primary }
-                ]}>
-                  Tokens {sortBy === 'tokens' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
         
         {data.length === 0 ? (
           <View style={[
@@ -261,37 +280,24 @@ export default function RecentScreen() {
             <Text style={[styles.emptyStateSubtext, { color: colors.textSecondary }]}>Start tracking your meals!</Text>
           </View>
         ) : (
-          <FlatList
-            data={getFilteredAndSortedData().slice(0, 5)}
-            scrollEnabled={false}
-            renderItem={({ item }) => (
-              <TouchableOpacity onPress={() => handleItemPress(item)}>
-                <View style={[
-                  styles.foodCard, 
-                  { 
-                    backgroundColor: colors.cardBackground, 
-                    shadowColor: colors.primary,
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.1,
-                    shadowRadius: 8,
-                    elevation: 3,
-                  }
-                ]}>
-                  <View style={styles.foodInfo}>
-                    <Text style={[styles.foodName, { color: colors.text }]}>{item.name}</Text>
-                    <Text style={[styles.foodDate, { color: colors.textSecondary }]}>
-                      {item.date ? new Date(item.date).toLocaleDateString() : "Today"}
-                    </Text>
-                  </View>
-                  <View style={[styles.pointChip, { backgroundColor: colors.primaryLight }]}>
-                    <Text style={[styles.pointText, { color: colors.primary }]}>{item.points}</Text>
-                    <Text style={[styles.pointUnit, { color: colors.primary }]}>tkn</Text>
-                  </View>
+          weekSections.map((section, sectionIndex) => (
+            <View key={sectionIndex} style={styles.weekSection}>
+              <Text style={[styles.weekTitle, { color: colors.text }]}>{section.title}</Text>
+              {section.data.length === 0 ? (
+                <View style={[styles.emptyWeek, { backgroundColor: colors.cardBackground }]}>
+                  <Text style={[styles.emptyWeekText, { color: colors.textSecondary }]}>
+                    No foods logged this week
+                  </Text>
                 </View>
-              </TouchableOpacity>
-            )}
-            keyExtractor={(item) => item.id}
-          />
+              ) : (
+                section.data.map((item, itemIndex) => (
+                  <View key={`${sectionIndex}-${itemIndex}`}>
+                    {renderFoodItem(item)}
+                  </View>
+                ))
+              )}
+            </View>
+          ))
         )}
       </View>
       <ItemDetailsModal
@@ -324,40 +330,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
     marginBottom: 16,
-  },
-  searchContainer: {
-    marginBottom: 16,
-  },
-  searchInput: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-  },
-  sortingContainer: {
-    marginBottom: 16,
-  },
-  sortLabel: {
-    fontSize: 14,
-    fontWeight: '500',
-    marginBottom: 8,
-  },
-  sortButtons: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  sortButton: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    flex: 1,
-    alignItems: 'center',
-  },
-  sortButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   emptyState: {
     padding: 40,
@@ -406,5 +378,22 @@ const styles = StyleSheet.create({
   },
   pointUnit: {
     fontSize: 12,
+  },
+  weekSection: {
+    marginBottom: 24,
+  },
+  weekTitle: {
+    fontSize: 18,
+    fontWeight: "bold",
+    marginBottom: 12,
+  },
+  emptyWeek: {
+    padding: 16,
+    borderRadius: 12,
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  emptyWeekText: {
+    fontSize: 14,
   },
 });

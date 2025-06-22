@@ -1086,6 +1086,41 @@ async function getFriendBadgeActivity(): Promise<Array<{
   return enrichedActivity;
 }
 
+async function getIntakesInDateRange(startDate: string, endDate: string): Promise<IntakeItem[]> {
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError || !user) throw userError || new Error("User not logged in");
+
+  console.log(`Database query: fetching intake from ${startDate} to ${endDate} for user ${user.id}`);
+
+  const { data, error } = await supabase
+    .from('intake')
+    .select()
+    .eq('user_id', user.id)
+    .gte('date', startDate)
+    .lt('date', endDate) // Use lt instead of lte to avoid edge cases
+    .order('date', { ascending: false }); // Most recent first
+
+  if (error) {
+    console.error('Database query error:', error);
+    throw error;
+  }
+
+  const mappedData = (data || []).map((item: any) => ({
+    id: item.id,
+    name: item.name,
+    points: item.points,
+    date: item.date,
+  }));
+
+  console.log(`Database returned ${mappedData.length} items:`, mappedData.map(item => ({ name: item.name, date: item.date })));
+
+  return mappedData;
+}
+
 export { awardBadge, BADGE_DEFINITIONS, checkAndAwardBadges, getFriendBadgeActivity, getUserBadges, hasBadge, hasLikedBadge, likeBadge, subscribeToStreakUpdates, unlikeBadge };
 export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData, StoredBadge, UserData, UserPoints };
 
@@ -1098,6 +1133,7 @@ export type { BadgeDefinition, FoodItem, IntakeData, IntakeItem, PastPointsData,
     formatDateString,
     getAllFoodItems,
     getAllIntakes,
+    getIntakesInDateRange,
     getPastPoints,
     getTodayDateString,
     getUserAnalytics,
