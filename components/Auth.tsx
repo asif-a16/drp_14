@@ -1,8 +1,10 @@
-import { supabase } from "@/lib/supabase"
-import { useState } from "react"
-import { AppState, StatusBar, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native"
-import { useOnboarding } from "../contexts/OnboardingContext"
-import CustomPopup from "./CustomPopup"
+import { supabase } from "@/lib/supabase";
+import { StatusBar } from 'expo-status-bar';
+import { useState } from "react";
+import { AppState, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useOnboarding } from "../contexts/OnboardingContext";
+import CustomPopup from "./CustomPopup";
 
 AppState.addEventListener('change', async (state) => {
   const { data: { session } } = await supabase.auth.getSession();
@@ -127,119 +129,122 @@ export default function Auth() {
   }
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#f8f6ff" />
-      
-      {/* Header Section */}
-      <View style={styles.header}>
-        <View style={styles.levelBadge}>
-          <Text style={styles.levelText}>Welcome</Text>
-        </View>
-        <Text style={styles.welcomeText}>Welcome to Undiet! 🍎</Text>
-        <Text style={styles.subtitleText}>Track your nutrition journey</Text>
-      </View>
-
-      {/* Auth Card */}
-      <View style={styles.authCard}>
-        <Text style={styles.authTitle}>{isSignUp ? 'Create Account' : 'Sign In'}</Text>
-        
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Email</Text>
-          <TextInput
-            style={styles.input}
-            onChangeText={(text) => setEmail(text)}
-            value={email}
-            placeholder="email@address.com"
-            placeholderTextColor="#9ca3af"
-            autoCapitalize={'none'}
-            keyboardType="email-address"
-          />
-        </View>
-
-        <View style={styles.inputContainer}>
-          <Text style={styles.label}>Password</Text>
-          <TextInput
-            style={styles.input}
-            onChangeText={(text) => setPassword(text)}
-            value={password}
-            secureTextEntry={true}
-            placeholder="Enter your password"
-            placeholderTextColor="#9ca3af"
-            autoCapitalize={'none'}
-          />
-        </View>
-
-        {/* Show username field only during sign up */}
-        {isSignUp ? (
-          <View style={styles.inputContainer}>
-            <Text style={styles.label}>Username</Text>
-            <TextInput
-              style={styles.input}
-              onChangeText={(text) => setUsername(text)}
-              value={username}
-              placeholder="Choose a username"
-              placeholderTextColor="#9ca3af"
-              autoCapitalize={'none'}
-            />
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="dark" />
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView showsVerticalScrollIndicator={false}>
+          {/* Header Section */}
+          <View style={styles.header}>
+            <View style={styles.levelBadge}>
+              <Text style={styles.levelText}>Welcome</Text>
+            </View>
+            <Text style={styles.welcomeText}>Welcome to Undiet! 🍎</Text>
+            <Text style={styles.subtitleText}>Track your nutrition journey</Text>
           </View>
-        ) : null}
 
-        <View style={styles.buttonContainer}>
-          {isSignUp ? (
-            <>
-              <TouchableOpacity
-                style={[styles.button, styles.signUpButton]}
-                onPress={signUpWithEmail}
-                disabled={loading}
-              >
-                <Text style={[styles.buttonText, styles.signUpButtonText]}>
-                  {loading ? 'Creating Account...' : 'Create Account'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.button, styles.signInButton]}
-                onPress={() => {
-                  setIsSignUp(false)
-                  setUsername('')
-                }}
-              >
-                <Text style={styles.buttonText}>
-                  Already have an account? Sign In
-                </Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <TouchableOpacity
-                style={[styles.button, styles.signInButton]}
-                onPress={signInWithEmail}
-                disabled={loading}
-              >
-                <Text style={styles.buttonText}>
-                  {loading ? 'Signing In...' : 'Sign In'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.button, styles.signUpButton]}
-                onPress={() => setIsSignUp(true)}
-              >
-                <Text style={[styles.buttonText, styles.signUpButtonText]}>
-                  New here? Create Account
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-        </View>
-      </View>
+          {/* Auth Card */}
+          <View style={styles.authCard}>
+            <Text style={styles.authTitle}>{isSignUp ? 'Create Account' : 'Sign In'}</Text>
+            
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Email</Text>
+              <TextInput
+                style={styles.input}
+                onChangeText={(text) => setEmail(text)}
+                value={email}
+                placeholder="email@address.com"
+                placeholderTextColor="#9ca3af"
+                autoCapitalize={'none'}
+                keyboardType="email-address"
+              />
+            </View>
 
-      <CustomPopup
-        visible={popup.visible}
-        title={popup.title}
-        message={popup.message}
-        type={popup.type}
-        onClose={hidePopup}
-      />
-    </View>
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>Password</Text>
+              <TextInput
+                style={styles.input}
+                onChangeText={(text) => setPassword(text)}
+                value={password}
+                secureTextEntry={true}
+                placeholder="Enter your password"
+                placeholderTextColor="#9ca3af"
+                autoCapitalize={'none'}
+              />
+            </View>
+
+            {/* Show username field only during sign up */}
+            {isSignUp ? (
+              <View style={styles.inputContainer}>
+                <Text style={styles.label}>Username</Text>
+                <TextInput
+                  style={styles.input}
+                  onChangeText={(text) => setUsername(text)}
+                  value={username}
+                  placeholder="Choose a username"
+                  placeholderTextColor="#9ca3af"
+                  autoCapitalize={'none'}
+                />
+              </View>
+            ) : null}
+
+            <View style={styles.buttonContainer}>
+              {isSignUp ? (
+                <>
+                  <TouchableOpacity
+                    style={[styles.button, styles.signUpButton]}
+                    onPress={signUpWithEmail}
+                    disabled={loading}
+                  >
+                    <Text style={[styles.buttonText, styles.signUpButtonText]}>
+                      {loading ? 'Creating Account...' : 'Create Account'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.button, styles.signInButton]}
+                    onPress={() => {
+                      setIsSignUp(false)
+                      setUsername('')
+                    }}
+                  >
+                    <Text style={styles.buttonText}>
+                      Already have an account? Sign In
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <TouchableOpacity
+                    style={[styles.button, styles.signInButton]}
+                    onPress={signInWithEmail}
+                    disabled={loading}
+                  >
+                    <Text style={styles.buttonText}>
+                      {loading ? 'Signing In...' : 'Sign In'}
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.button, styles.signUpButton]}
+                    onPress={() => setIsSignUp(true)}
+                  >
+                    <Text style={[styles.buttonText, styles.signUpButtonText]}>
+                      New here? Create Account
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          </View>
+        </ScrollView>
+
+        <CustomPopup
+          visible={popup.visible}
+          title={popup.title}
+          message={popup.message}
+          type={popup.type}
+          onClose={hidePopup}
+        />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   )
 }
 
@@ -247,11 +252,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f6ff",
-    paddingTop: StatusBar.currentHeight || 0,
   },
   header: {
     padding: 24,
-    paddingTop: 64,
+    paddingTop: 32,
     alignItems: "center",
   },
   levelBadge: {

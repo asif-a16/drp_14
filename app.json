@@ -1,16 +1,16 @@
 {
   "expo": {
-    "name": "drp_14",
-    "slug": "drp_14",
-    "version": "0.4.2",
+    "name": "Undiet",
+    "slug": "undiet",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "drp14",
+    "scheme": "undiet",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.drp14.diet",
+      "bundleIdentifier": "dev.cy4.undiet",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -21,7 +21,7 @@
         "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
-      "package": "com.drp14.diet"
+      "package": "dev.cy4.undiet"
     },
     "web": {
       "bundler": "metro",

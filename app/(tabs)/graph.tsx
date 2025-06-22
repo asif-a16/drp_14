@@ -4,12 +4,14 @@ import {
   ScrollView,
   StyleSheet
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TokensChart from "../../components/TokensChart";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getCurrentDayPoints, getPastPoints, PastPointsData, trackScreenDuration } from "../../lib/supabase";
 
 export default function StatisticsScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [pastPoints, setPastPoints] = useState<PastPointsData[]>([]);
   const [currentDayTokens, setCurrentDayTokens] = useState<number | undefined>(undefined);
   const screenStartTime = useRef<number | null>(null);
@@ -66,7 +68,11 @@ export default function StatisticsScreen() {
   }, []);
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.background }]} 
+      contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Tokens Chart */}
       <TokensChart 
         data={pastPoints} 

@@ -6,12 +6,14 @@ import {
   Text,
   View
 } from "react-native";
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BadgeCollection from "../../components/BadgeCollection";
 import { useTheme } from "../../contexts/ThemeContext";
 import { getUserStreak, trackScreenDuration } from "../../lib/supabase";
 
 export default function StreaksScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [streakData, setStreakData] = useState<{ streak: number; maxStreak: number }>({ streak: 0, maxStreak: 0 });
   const [loading, setLoading] = useState(true);
   const screenStartTime = useRef<number | null>(null);
@@ -58,7 +60,11 @@ export default function StreaksScreen() {
   );
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} showsVerticalScrollIndicator={false}>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.background }]} 
+      contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+      showsVerticalScrollIndicator={false}
+    >
       {/* Main Streak Card */}
       <View style={[
         styles.mainCard, 

@@ -4,6 +4,7 @@ import { getFriendBadgeActivity, likeBadge, supabase, unlikeBadge } from '@/lib/
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 interface Profile {
   id: string;
@@ -52,6 +53,7 @@ const MENU = [
 
 export default function SocialsScreen() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const [selected, setSelected] = useState('activity');
   const [activityFeed, setActivityFeed] = useState<BadgeActivity[]>([]);
   // Add Friend state
@@ -509,7 +511,11 @@ export default function SocialsScreen() {
 
   const renderActivity = () => {
     return (
-      <ScrollView style={styles.activityScrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        style={styles.activityScrollContainer} 
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.activityContainer}>
           {/* Refresh Button */}
           <TouchableOpacity
@@ -677,7 +683,11 @@ export default function SocialsScreen() {
     content = renderActivity();
   } else if (selected === 'friends') {    
     content = (
-      <ScrollView style={styles.friendsScrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        style={styles.friendsScrollContainer} 
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.friendsListContainer}>
           <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Friends</Text>
           
@@ -685,8 +695,8 @@ export default function SocialsScreen() {
           {pendingRequests.length > 0 && (
             <View style={{ width: '100%', marginBottom: 24 }}>
               <Text style={[styles.sectionTitle, { color: colors.warning }]}>Pending Requests</Text>
-              {pendingRequests.map((request) => (
-                <View key={`pending-${request.id}`} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
+              {pendingRequests.map((request, x) => (
+                <View key={`pending-${x}`} style={[styles.friendRow, { backgroundColor: colors.cardBackground }]}>
                   <View style={styles.friendInfo}>
                     <Text style={[styles.friendUsername, { color: colors.text }]}>
                       @{request.profiles?.username || 'Unknown User'}
@@ -768,7 +778,11 @@ export default function SocialsScreen() {
     );
   } else {
     content = (
-      <ScrollView style={styles.addFriendScrollContainer} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        style={styles.addFriendScrollContainer} 
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100 }}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.addFriendContainer}>
           <Text style={[styles.pageText, { color: colors.text, marginBottom: 16 }]}>Add a Friend</Text>
           <View style={styles.searchRow}>

@@ -11,6 +11,7 @@ import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { IconSymbol } from '../components/ui/IconSymbol';
 import { OnboardingProvider, useOnboarding } from '../contexts/OnboardingContext';
 import { ThemeProvider, useTheme } from '../contexts/ThemeContext';
@@ -42,6 +43,11 @@ function MainApp() {
 
   const handleSettingsPress = () => {
     router.push('/settings');
+    setShowDropdown(false);
+  };
+
+  const handleInfoPress = () => {
+    router.push('/info');
     setShowDropdown(false);
   };
 
@@ -194,6 +200,18 @@ function MainApp() {
             headerShown: false,
           }} 
         />
+        <Stack.Screen 
+          name="info" 
+          options={{ 
+            headerShown: false,
+          }} 
+        />
+        <Stack.Screen 
+          name="settings" 
+          options={{ 
+            headerShown: false,
+          }} 
+        />
         <Stack.Screen name="+not-found" />
       </Stack>
       
@@ -217,6 +235,17 @@ function MainApp() {
             <View style={styles.dropdownItemContent}>
               <IconSymbol name="person" size={16} color={colors.text} />
               <Text style={[styles.dropdownText, { color: colors.text }]}>Account</Text>
+            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.dropdownItem, { borderBottomColor: colors.primaryLight }]}
+            onPress={handleInfoPress}
+            activeOpacity={0.7}
+          >
+            <View style={styles.dropdownItemContent}>
+              <IconSymbol name="info.circle" size={16} color={colors.text} />
+              <Text style={[styles.dropdownText, { color: colors.text }]}>Info</Text>
             </View>
           </TouchableOpacity>
           
@@ -332,10 +361,12 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider>
-      <OnboardingProvider>
-        <MainApp />
-      </OnboardingProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <OnboardingProvider>
+          <MainApp />
+        </OnboardingProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
